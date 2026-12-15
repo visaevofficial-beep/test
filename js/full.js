@@ -82,10 +82,12 @@
       b.querySelector("path").setAttribute("d", on ? ICON.exit : ICON.enter);
     }
     current = on ? l : null;
-    if (on) FS.request(l);
-    else {
+    if (on) {
+      l._native = !FS.element();          // страница уже на весь экран (кнопка в шапке)? Тогда хватает наложения поверх, вложенный полный экран не нужен
+      if (l._native) FS.request(l);
+    } else {
       resetPanel(l);
-      if (FS.element()) root.classList.contains("site-fs") ? FS.request(root) : FS.exit();   // если весь сайт был на весь экран — возвращаемся к нему
+      if (l._native) { l._native = false; FS.exit(); }   // выходим только из того полного экрана, который открыли сами
     }
     window.dispatchEvent(new Event("resize"));
   };
@@ -95,7 +97,7 @@
     b && b.addEventListener("click", () => setFull(l, !l.classList.contains("is-full")));
     wireHandle(l);
   });
-  const onFsChange = () => { if (current && FS.element() !== current) setFull(current, false); };
+  const onFsChange = () => { if (current && current._native && FS.element() !== current) setFull(current, false); };
   document.addEventListener("fullscreenchange", onFsChange);
   document.addEventListener("webkitfullscreenchange", onFsChange);
   document.addEventListener("keydown", e => { if (e.key === "Escape" && current) setFull(current, false); });
