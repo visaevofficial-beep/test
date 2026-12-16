@@ -171,20 +171,11 @@ html:not([data-theme=dark]) .navigation a[aria-current=page]{color:var(--deep);b
 .service-card{min-height:200px}
 .about-intro .hero-stats{margin-top:auto}
 
-/* ===== v56: весь сайт на весь экран, мобильная шапка, ручка панели в полноэкранном режиме, матрицы в две строки ===== */
-.fs-toggle{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:50%;color:var(--ink);background:var(--paper);cursor:pointer;transition:background var(--t),border-color var(--t)}
-.fs-toggle:hover{background:var(--paper-2)}
-.fs-toggle[hidden]{display:none!important}
-.fs-toggle svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.fs-toggle .i-exit,html.site-fs .fs-toggle .i-enter{display:none}
-html.site-fs .fs-toggle .i-exit{display:block}
-html:not([data-theme=dark]) .header-actions .fs-toggle{border-color:var(--white-18);color:var(--white);background:var(--white-10)}
-html:not([data-theme=dark]) .header-actions .fs-toggle:hover{background:var(--white-20)}
+/* ===== v56: мобильная шапка и меню, ручка панели в полноэкранном режиме инструментов, матрицы в две строки ===== */
 @media(max-width:1000px){
-.header-actions .fs-toggle{display:none}
 .nav-foot{display:flex;gap:10px;margin-top:auto;padding-top:24px;border-top:1px solid var(--white-12)}
-.navigation .nav-theme,.navigation .nav-fs{flex:1;width:auto;height:54px;border:1px solid var(--white-14);border-radius:999px;color:var(--white);background:var(--white-8)}
-.navigation .nav-theme:hover,.navigation .nav-theme:active,.navigation .nav-fs:hover,.navigation .nav-fs:active{background:var(--white-15)}
+.navigation .nav-theme{flex:none;width:54px;height:54px;border:1px solid var(--white-14);border-radius:999px;color:var(--white);background:var(--white-8)}
+.navigation .nav-theme:hover,.navigation .nav-theme:active{background:var(--white-15)}
 }
 
 /* кнопка «Контакты» на телефоне: ровный круг */
@@ -219,3 +210,26 @@ html .header-button,html .hb-arrow,html:not([data-theme=dark]) .header-button,ht
 .graph-layout.is-full.panel-hidden,.topics-section .graph-layout.is-full.panel-hidden{grid-template-rows:minmax(0,1fr) auto}
 .graph-layout.is-full.panel-hidden .graph-panel{display:none}
 }
+
+/* ===== LaTeX-вид формул (KaTeX): строки калькулятора, функции графика, поля уравнений ===== */
+.tex-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.calc-line .calc-n{grid-column:1;grid-row:1}
+.calc-line .calc-in{grid-column:2;grid-row:1}
+.calc-line .calc-res{grid-column:3;grid-row:1}
+.calc-line .calc-del{grid-column:4;grid-row:1}
+.fn-row .fn-input{grid-column:1;grid-row:1}
+.fn-row .fn-del{grid-column:2;grid-row:1}
+.calc-tex,.fn-tex{display:none;grid-row:1;align-self:center;min-width:0;overflow-x:auto;overflow-y:hidden;color:var(--ink);cursor:text;scrollbar-width:thin;-webkit-tap-highlight-color:transparent}
+.has-tex>.calc-tex,.has-tex>.fn-tex{display:block}
+.calc-tex{grid-column:2;padding:6px 4px;font-size:18px}
+.fn-tex{grid-column:1;padding:6px 6px 6px 32px;font-size:15px}
+.calc-tex .katex,.fn-tex .katex,.eq-tex .katex{font-size:1.12em}
+.calc-res .katex{font-size:1.05em}
+.calc-line.has-tex:not(:focus-within) .calc-in,.fn-row.has-tex:not(:focus-within) .fn-input{opacity:0}
+.calc-line:focus-within .calc-tex{grid-column:2/-1;grid-row:2;padding:0 4px 10px;color:var(--body)}
+.calc-line.is-mx:focus-within .calc-tex{grid-row:2}
+.calc-line.is-mx.has-tex:focus-within .calc-res{grid-row:3}
+@media(max-width:640px){.calc-tex{font-size:16px}.fn-tex{font-size:14px}}
+.fn-row:focus-within .fn-tex{grid-row:2;padding:0 6px 8px 32px;color:var(--body)}
+.eq-tex{margin-bottom:10px;padding:10px 12px;overflow-x:auto;border:1px dashed var(--dash);border-radius:12px;background:var(--paper);color:var(--ink);font-size:16px}
+.eq-tex[hidden]{display:none}

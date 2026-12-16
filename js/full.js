@@ -5,7 +5,12 @@
 (() => {
   const root = document.documentElement;
   const ICON = { enter: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5", exit: "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" };
-  const FS = window.FS || { element: () => document.fullscreenElement, request: el => el.requestFullscreen && el.requestFullscreen().catch(() => {}), exit: () => document.exitFullscreen && document.exitFullscreen().catch(() => {}) };
+  const doc = document;
+  const FS = {                      // полный экран браузера (с запасным вариантом для старого Safari)
+    element: () => doc.fullscreenElement || doc.webkitFullscreenElement || null,
+    request: el => { const f = el.requestFullscreen || el.webkitRequestFullscreen; return f ? Promise.resolve(f.call(el)).catch(() => {}) : Promise.resolve(); },
+    exit: () => { const f = doc.exitFullscreen || doc.webkitExitFullscreen; return f ? Promise.resolve(f.call(doc)).catch(() => {}) : Promise.resolve(); }
+  };
   const SNAP = 48;                 // ближе этого к краю (px) панель «прилипает» к скрытому / полному состоянию
   let current = null;              // инструмент, открытый сейчас на весь экран
 
@@ -82,12 +87,10 @@
       b.querySelector("path").setAttribute("d", on ? ICON.exit : ICON.enter);
     }
     current = on ? l : null;
-    if (on) {
-      l._native = !FS.element();          // страница уже на весь экран (кнопка в шапке)? Тогда хватает наложения поверх, вложенный полный экран не нужен
-      if (l._native) FS.request(l);
-    } else {
+    if (on) FS.request(l);
+    else {
       resetPanel(l);
-      if (l._native) { l._native = false; FS.exit(); }   // выходим только из того полного экрана, который открыли сами
+      if (FS.element()) FS.exit();
     }
     window.dispatchEvent(new Event("resize"));
   };
@@ -97,7 +100,7 @@
     b && b.addEventListener("click", () => setFull(l, !l.classList.contains("is-full")));
     wireHandle(l);
   });
-  const onFsChange = () => { if (current && current._native && FS.element() !== current) setFull(current, false); };
+  const onFsChange = () => { if (current && FS.element() !== current) setFull(current, false); };
   document.addEventListener("fullscreenchange", onFsChange);
   document.addEventListener("webkitfullscreenchange", onFsChange);
   document.addEventListener("keydown", e => { if (e.key === "Escape" && current) setFull(current, false); });
