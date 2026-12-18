@@ -198,38 +198,68 @@ html .header-button,html .hb-arrow,html:not([data-theme=dark]) .header-button,ht
 .mx-acts .mx-mini{width:100%;height:36px}
 #calc-mxk{grid-template-columns:repeat(6,minmax(0,1fr))}
 
-/* ручка между полем и панелью (полноэкранный режим на телефоне) */
+/* полноэкранный режим на телефоне: изображение закреплено у верхнего края, ручка + панель — «шторка» поверх него */
 .gl-handle{display:none}
 @media(max-width:1000px){
-.graph-layout.is-full,.topics-section .graph-layout.is-full{grid-template-rows:minmax(0,1fr) auto auto}
-.graph-layout.is-full .gl-handle{display:flex;align-items:center;justify-content:center;height:28px;border-radius:14px;outline:0;cursor:row-resize;touch-action:none}
-.gl-handle span{width:52px;height:5px;border-radius:3px;background:var(--muted);opacity:.55;transition:opacity var(--t),background var(--t)}
-.gl-handle:hover span,.gl-handle:focus-visible span{background:var(--accent);opacity:1}
-.graph-layout.is-full.panel-sized,.topics-section .graph-layout.is-full.panel-sized{grid-template-rows:minmax(0,1fr) auto var(--panel-h,0px)}
-.graph-layout.is-full.panel-sized .graph-panel,.topics-section .graph-layout.is-full.panel-sized .graph-panel{max-height:none}
-.graph-layout.is-full.panel-hidden,.topics-section .graph-layout.is-full.panel-hidden{grid-template-rows:minmax(0,1fr) auto}
+.graph-layout.is-full,.topics-section .graph-layout.is-full{display:block;padding:0;--gl-pad:16px}
+.graph-layout.is-full .graph-stage{position:absolute;inset:var(--gl-pad);height:auto;min-height:0}
+.graph-layout.is-full .gl-handle{position:absolute;z-index:4;left:var(--gl-pad);right:var(--gl-pad);bottom:calc(var(--gl-pad) + var(--panel-h,46dvh));display:flex;align-items:center;justify-content:center;height:28px;border-radius:14px;outline:0;cursor:row-resize;touch-action:none}
+.graph-layout.is-full .graph-panel,.topics-section .graph-layout.is-full .graph-panel{position:absolute;z-index:3;left:var(--gl-pad);right:var(--gl-pad);bottom:var(--gl-pad);height:var(--panel-h,46dvh);max-height:calc(100% - 2 * var(--gl-pad) - 28px);overflow-y:auto}
 .graph-layout.is-full.panel-hidden .graph-panel{display:none}
+.graph-layout.is-full .calc-stage{padding-bottom:calc(var(--panel-h,46dvh) + 36px)}
+.graph-layout.is-full .graph-hint{bottom:calc(var(--panel-h,46dvh) + 40px)}
+.gl-handle span{width:52px;height:5px;border-radius:3px;background:var(--muted);opacity:.7;transition:opacity var(--t),background var(--t)}
+.gl-handle:hover span,.gl-handle:focus-visible span{background:var(--accent);opacity:1}
 }
+@media(max-width:640px){.graph-layout.is-full,.topics-section .graph-layout.is-full{--gl-pad:10px}}
 
-/* ===== LaTeX-вид формул (KaTeX): строки калькулятора, функции графика, поля уравнений ===== */
+/* значения переменных в научном калькуляторе: ползунок и поле, как у параметров графика */
+#subpanel-calculator .graph-param{grid-template-columns:18px minmax(0,1fr) 84px}
+.graph-param input[type=text]{width:100%;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:12px;outline:0;color:var(--ink);background:var(--paper);font-size:14px;font-weight:700}
+.graph-param input[type=text]:focus{border-color:var(--accent)}
+.calc-key .katex{font-size:1.15em}
+
+/* формулы большим видом: без полей и выравнивания по центру */
+.calc-tex .katex-display,.fn-tex .katex-display,.eq-tex .katex-display{margin:0;text-align:left}
+.calc-tex .katex-display>.katex,.fn-tex .katex-display>.katex,.eq-tex .katex-display>.katex{text-align:left}
+
+/* ===== LaTeX-вид формул: сверху поле ввода, сразу под ним — набранная формула (чисто белая на тёмной панели) ===== */
 .tex-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.calc-tex,.fn-tex,.eq-tex{min-width:0;overflow-x:auto;overflow-y:hidden;border-radius:12px;background:var(--formula-bg);color:var(--formula);scrollbar-width:thin}
+.calc-tex .katex,.fn-tex .katex,.eq-tex .katex{color:var(--formula);font-size:1.2em}
+.calc-tex,.fn-tex{display:none;cursor:text;-webkit-tap-highlight-color:transparent}
+.has-tex>.calc-tex,.has-tex>.fn-tex{display:block}
+.calc-res .katex{font-size:1.05em}
+.eq-tex{margin-bottom:10px;padding:10px 14px;font-size:16px}
+
+/* строка калькулятора: номер | поле ввода | результат | ручка | × ; ниже — формула */
+.calc-line{grid-template-columns:36px minmax(90px,1fr) auto 26px 34px}
 .calc-line .calc-n{grid-column:1;grid-row:1}
 .calc-line .calc-in{grid-column:2;grid-row:1}
 .calc-line .calc-res{grid-column:3;grid-row:1}
-.calc-line .calc-del{grid-column:4;grid-row:1}
+.calc-line .row-grip{grid-column:4;grid-row:1}
+.calc-line .calc-del{grid-column:5;grid-row:1}
+.calc-tex{grid-column:2/-1;grid-row:2;margin:0 4px 8px;padding:9px 14px;font-size:18px}
+.calc-line.is-mx{grid-template-columns:36px minmax(0,1fr) 26px 34px}
+.calc-line.is-mx .row-grip{grid-column:3;grid-row:1}
+.calc-line.is-mx .calc-del{grid-column:4;grid-row:1}
+.calc-line.is-mx .calc-tex{grid-column:2/-1;grid-row:2}
+.calc-line.is-mx .calc-res{grid-row:3}
+
+/* строка функции графика: поле ввода | ручка | × ; ниже — формула */
+.fn-row{grid-template-columns:minmax(0,1fr) 26px 32px}
 .fn-row .fn-input{grid-column:1;grid-row:1}
-.fn-row .fn-del{grid-column:2;grid-row:1}
-.calc-tex,.fn-tex{display:none;grid-row:1;align-self:center;min-width:0;overflow-x:auto;overflow-y:hidden;color:var(--ink);cursor:text;scrollbar-width:thin;-webkit-tap-highlight-color:transparent}
-.has-tex>.calc-tex,.has-tex>.fn-tex{display:block}
-.calc-tex{grid-column:2;padding:6px 4px;font-size:18px}
-.fn-tex{grid-column:1;padding:6px 6px 6px 32px;font-size:15px}
-.calc-tex .katex,.fn-tex .katex,.eq-tex .katex{font-size:1.12em}
-.calc-res .katex{font-size:1.05em}
-.calc-line.has-tex:not(:focus-within) .calc-in,.fn-row.has-tex:not(:focus-within) .fn-input{opacity:0}
-.calc-line:focus-within .calc-tex{grid-column:2/-1;grid-row:2;padding:0 4px 10px;color:var(--body)}
-.calc-line.is-mx:focus-within .calc-tex{grid-row:2}
-.calc-line.is-mx.has-tex:focus-within .calc-res{grid-row:3}
-@media(max-width:640px){.calc-tex{font-size:16px}.fn-tex{font-size:14px}}
-.fn-row:focus-within .fn-tex{grid-row:2;padding:0 6px 8px 32px;color:var(--body)}
-.eq-tex{margin-bottom:10px;padding:10px 12px;overflow-x:auto;border:1px dashed var(--dash);border-radius:12px;background:var(--paper);color:var(--ink);font-size:16px}
-.eq-tex[hidden]{display:none}
+.fn-row .row-grip{grid-column:2;grid-row:1}
+.fn-row .fn-del{grid-column:3;grid-row:1}
+.fn-tex{grid-column:1/-1;grid-row:2;margin:0 2px 6px 32px;padding:8px 12px;font-size:15px}
+@media(max-width:640px){.calc-tex{font-size:16px;padding:8px 12px}.fn-tex{font-size:14px}}
+
+/* ручка перестановки строк */
+.row-grip{display:grid;place-items:center;width:26px;height:30px;padding:0;border:0;border-radius:8px;color:var(--muted);background:transparent;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;transition:color var(--t),background var(--t),opacity var(--t)}
+.row-grip svg{width:14px;height:20px;fill:currentColor}
+.row-grip:hover,.row-grip:focus-visible{color:var(--ink);background:var(--paper-2)}
+.calc-line .row-grip{opacity:0}
+.calc-line:hover .row-grip,.calc-line:focus-within .row-grip,.calc-line .row-grip:focus-visible{opacity:1}
+@media(hover:none),(max-width:640px){.calc-line .row-grip{opacity:1}}
+.is-dragging{position:relative;z-index:5;background-color:var(--surface);box-shadow:0 14px 34px var(--black-25)}
+.is-sorting,.is-sorting *{cursor:grabbing;-webkit-user-select:none;user-select:none}

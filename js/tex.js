@@ -176,9 +176,10 @@ window.TEX = (() => {
 
   /* ── вывод на страницу ── */
   const OPTS = { throwOnError: false, strict: "ignore", output: "html" };
-  const render = (box, latex) => {
+  /* По умолчанию формула набирается «большим» видом, как \[ ... \] (дроби и пределы суммы крупные); inline=true — строчный вид $ ... $ */
+  const render = (box, latex, inline) => {
     if (!window.katex) return false;
-    try { window.katex.render(latex, box, OPTS); return true; } catch (e) { box.textContent = ""; return false; }
+    try { window.katex.render(latex, box, Object.assign({ displayMode: !inline }, OPTS)); return true; } catch (e) { box.textContent = ""; return false; }
   };
   const result = (el, text) => {
     const tex = resultTex(text);
@@ -187,7 +188,7 @@ window.TEX = (() => {
     const sr = document.createElement("span"), vis = document.createElement("span");
     sr.className = "tex-sr"; sr.textContent = text;
     vis.className = "tex-res"; vis.setAttribute("aria-hidden", "true");
-    if (!render(vis, tex)) return;
+    if (!render(vis, "\\displaystyle " + tex, true)) return;
     el.textContent = ""; el.append(sr, vis);
   };
   const bind = (input, box, row) => {
