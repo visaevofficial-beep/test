@@ -1,8 +1,9 @@
 /* Инструменты и граф тем на весь экран.
    На телефоне в полноэкранном режиме изображение (график, чертёж, 3D, граф) закреплено у верхнего края экрана
-   и не меняется. Клавиатура/панель — «шторка» поверх него, к её верхнему краю прикреплена ручка.
-   Тяните ручку вверх-вниз: меняется только высота панели — от полностью скрытой до во весь экран.
-   Нажатие на ручку скрывает панель или возвращает её. */
+   и не меняется. Клавиатура/панель — «шторка» поверх него, а ручка находится ВНУТРИ панели, в её верхней части.
+   Тяните ручку вверх-вниз: меняется только высота панели — от свёрнутой (остаётся одна ручка) до во весь экран.
+   Когда панель доходит до верхнего края, ручка не уезжает под фронтальную камеру и зону жестов, а остаётся ниже неё.
+   Нажатие на ручку сворачивает панель или возвращает её. */
 (() => {
   const root = document.documentElement;
   const ICON = { enter: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5", exit: "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" };
@@ -12,30 +13,39 @@
     request: el => { const f = el.requestFullscreen || el.webkitRequestFullscreen; return f ? Promise.resolve(f.call(el)).catch(() => {}) : Promise.resolve(); },
     exit: () => { const f = doc.exitFullscreen || doc.webkitExitFullscreen; return f ? Promise.resolve(f.call(doc)).catch(() => {}) : Promise.resolve(); }
   };
-  const SNAP = 48;                 // ближе этого к краю (px) панель «прилипает» к скрытому / полному состоянию
+  const HANDLE = 28;               // высота ручки (px): столько остаётся от свёрнутой панели
+  const REACH = 56;                // ручка не ближе стольких px к верхнему краю экрана (камера, вырез, зона жестов)
+  const SNAP = 48;                 // ближе этого к краю (px) панель «прилипает» к свёрнутому / полному состоянию
   const DEFAULT_SHARE = 0.46;      // стандартная высота панели — не больше этой доли высоты изображения
   let current = null;              // инструмент, открытый сейчас на весь экран
+  let safeTop = 0;                 // вырез под камеру, если браузер его сообщает (env(safe-area-inset-top))
 
   /* ── размер панели ── */
   const handleOf = l => l.querySelector(".gl-handle");
   const panelOf = l => l.querySelector(".graph-panel");
   const stageOf = l => l.querySelector(".graph-stage");
-  const maxPanel = l => Math.max(0, stageOf(l).offsetHeight - (handleOf(l) ? handleOf(l).offsetHeight : 0));   // панель может закрыть всё изображение
-  const panelPx = l => {
-    if (l.classList.contains("panel-hidden")) return 0;
-    const v = parseFloat(l.style.getPropertyValue("--panel-h"));
-    return v || panelOf(l).offsetHeight;
+  const maxPanel = l => stageOf(l).offsetHeight;                   // панель может закрыть всё изображение
+  const panelPx = l => parseFloat(l.style.getPropertyValue("--panel-h")) || panelOf(l).offsetHeight;
+  const measureSafeTop = l => {
+    const p = doc.createElement("div");
+    p.style.cssText = "position:fixed;top:0;left:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px)";
+    l.appendChild(p);
+    safeTop = p.offsetHeight || 0;
+    p.remove();
   };
-  const sync = (l, px) => {
+  const sync = (l, px) => {                                        // применить высоту и положение ручки
     const h = handleOf(l), max = maxPanel(l);
+    const top = stageOf(l).offsetTop + max - px;                   // где верхний край панели относительно верха экрана
+    const drop = px <= HANDLE ? 0 : Math.max(0, REACH + safeTop - top);
     l.style.setProperty("--panel-h", px + "px");
-    l.classList.toggle("panel-hidden", px === 0);
-    h && h.setAttribute("aria-valuenow", max ? Math.round(px / max * 100) : 0);
+    l.style.setProperty("--handle-drop", drop + "px");
+    l.classList.toggle("panel-hidden", px <= HANDLE);
+    h && h.setAttribute("aria-valuenow", max > HANDLE ? Math.round((px - HANDLE) / (max - HANDLE) * 100) : 0);
   };
   const setPanel = (l, px) => {
     const max = maxPanel(l);
-    px = Math.max(0, Math.min(max, px));
-    if (px < SNAP) px = 0;
+    px = Math.max(HANDLE, Math.min(max, px));
+    if (px < HANDLE + SNAP) px = HANDLE;
     else if (max - px < SNAP) px = max;
     l.classList.add("panel-sized");
     sync(l, px);
@@ -46,16 +56,17 @@
     const natural = p.offsetHeight;
     p.style.height = keep;
     const max = maxPanel(l);
-    return Math.round(Math.min(natural || max, max * DEFAULT_SHARE, max));
+    return Math.round(Math.max(HANDLE, Math.min(natural || max, max * DEFAULT_SHARE, max)));
   };
   const initPanel = l => { l.classList.remove("panel-sized", "panel-hidden"); sync(l, defaultPanel(l)); };
   const resetPanel = l => {
     l.classList.remove("panel-sized", "panel-hidden");
     l.style.removeProperty("--panel-h");
+    l.style.removeProperty("--handle-drop");
     const h = handleOf(l);
     h && h.setAttribute("aria-valuenow", 50);
   };
-  const togglePanel = l => { if (panelPx(l) > 0) setPanel(l, 0); else initPanel(l); };
+  const togglePanel = l => { if (panelPx(l) > HANDLE) setPanel(l, HANDLE); else initPanel(l); };
 
   const wireHandle = l => {
     const h = handleOf(l);
@@ -83,7 +94,7 @@
       const step = maxPanel(l) / 10;
       if (e.key === "ArrowUp") setPanel(l, panelPx(l) + step);
       else if (e.key === "ArrowDown") setPanel(l, panelPx(l) - step);
-      else if (e.key === "Home") setPanel(l, 0);
+      else if (e.key === "Home") setPanel(l, HANDLE);
       else if (e.key === "End") setPanel(l, maxPanel(l));
       else if (e.key === "Enter" || e.key === " ") togglePanel(l);
       else return;
@@ -102,7 +113,7 @@
       b.querySelector("path").setAttribute("d", on ? ICON.exit : ICON.enter);
     }
     current = on ? l : null;
-    if (on) { FS.request(l); initPanel(l); }
+    if (on) { FS.request(l); measureSafeTop(l); initPanel(l); }
     else {
       resetPanel(l);
       if (FS.element()) FS.exit();
@@ -122,7 +133,7 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape" && current) setFull(current, false); });
   addEventListener("resize", () => {            // поворот экрана: подогнать размер панели под новую высоту
     if (!current) return;
-    if (current.classList.contains("panel-sized")) { if (!current.classList.contains("panel-hidden")) { const px = parseFloat(current.style.getPropertyValue("--panel-h")); px && setPanel(current, px); } }
+    if (current.classList.contains("panel-sized")) { const px = parseFloat(current.style.getPropertyValue("--panel-h")); px && setPanel(current, px); }
     else initPanel(current);
   });
 })();
