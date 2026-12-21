@@ -29,7 +29,7 @@ const newSection = () => ({ id: uid(), name: "Новый раздел", c: SWATC
 function fromTemplate(id) {
   if (id === "empty" || !X.modes[id]) return { tpl: "empty", dirty: false, total: "", sections: [{ id: "s0", name: "Общий", c: "alg" }], topics: [], edges: [] };
   const m = X.modes[id];
-  const topics = m.nodes.map((q, i) => ({ id: "t" + i, name: q[2], w: 1, desc: q[3] || "", c: m.sections[q[1]][1], x: 0, y: 0 }));
+  const topics = m.nodes.map((q, i) => ({ id: "t" + i, name: q[2], w: q[5] || 1, desc: q[3] || "", c: m.sections[q[1]][1], x: 0, y: 0 }));
   const byCode = new Map(m.nodes.map((q, i) => [q[0], "t" + i]));
   const edges = m.edges.map(e => e.split(">")).map(([a, b]) => [byCode.get(a), byCode.get(b)]).filter(e => e[0] && e[1]);
   const sections = m.sections.map(([name, c]) => ({ id: c, name, c }));
@@ -39,7 +39,11 @@ function fromTemplate(id) {
 function loadSaved() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    if (!d || d.v !== 2 || !Array.isArray(d.topics) || !Array.isArray(d.edges)) return null;
+    return d && d.v === 2 ? parseState(d) : null;
+  } catch (e) { return null; }
+}
+function parseState(d) {
+    if (!d || !Array.isArray(d.topics) || !Array.isArray(d.edges)) return null;
     const topics = d.topics.filter(t => t && typeof t.id === "string").map(t => ({
       id: t.id, name: String(t.name || ""), w: t.w > 0 ? +t.w : 1, desc: String(t.desc || ""),
       c: String(t.c || "num"), x: +t.x || 0, y: +t.y || 0
@@ -47,18 +51,47 @@ function loadSaved() {
     const ids = new Set(topics.map(t => t.id));
     const edges = d.edges.filter(e => Array.isArray(e) && ids.has(e[0]) && ids.has(e[1]) && e[0] !== e[1]);
     const names = new Map(Object.values(X.modes).flatMap(m => m.sections).map(([n, c]) => [c, n]));
-    const sections = Array.isArray(d.sections) && d.sections.length ? d.sections : [...new Set(topics.map(t => t.c))].map(c => ({ id: c, name: names.get(c) || "Раздел", c }));
+    const sections = Array.isArray(d.sections) && d.sections.length ? d.sections.filter(x => x && typeof x.id === "string").map(x => ({ id: x.id, name: String(x.name || ""), c: SWATCH.includes(x.c) ? x.c : "num" })) : [...new Set(topics.map(t => t.c))].map(c => ({ id: c, name: names.get(c) || "Раздел", c }));
     if (!sections.length) sections.push({ id: "s0", name: "Общий", c: "alg" });
     topics.forEach(t => { if (!sections.some(x => x.id === t.c)) t.c = sections[0].id; });
-    return { tpl: d.tpl || "empty", dirty: !!d.dirty, total: d.total || "", sections, topics, edges };
-  } catch (e) { return null; }
+    return { tpl: d.tpl || "empty", dirty: !!d.dirty, total: String(d.total || ""), sections, topics, edges };
 }
 let saveT = 0;
 const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign({ v: 2 }, S))); } catch (e) {} }, 150); };
-const touch = () => { S.dirty = true; save(); markTpl(); };
+const touch = key => { S.dirty = true; record(key); save(); markTpl(); };
+
+/* ───────────── история: отмена и повтор ───────────── */
+const past = [], future = [];
+let last = "", lastKey = "", lastT = 0;
+const stateStr = () => JSON.stringify(S, (k, v) => k === "x" || k === "y" ? undefined : v);
+function record(key) {
+  const now = stateStr();
+  if (now === last) return;
+  const merge = key && key === lastKey && Date.now() - lastT < 1000;   // набор текста — один шаг истории
+  if (!merge) { past.push(last); if (past.length > 100) past.shift(); }
+  future.length = 0; last = now; lastKey = key || ""; lastT = Date.now();
+  markHistory();
+}
+function markHistory() { $("tg-undo").disabled = !past.length; $("tg-redo").disabled = !future.length; }
+function travel(from, to) {
+  if (!from.length || dragging) return;
+  to.push(last); last = from.pop(); lastKey = "";
+  const keep = selId;
+  S = JSON.parse(last); S.topics.forEach(t => { t.x = t.y = 0; }); selId = byId(keep) ? keep : null;
+  toast.hidden = true; afterStructure(true); save(); markTpl(); markHistory();
+}
+const undo = () => travel(past, future), redo = () => travel(future, past);
+$("tg-undo").addEventListener("click", undo);
+$("tg-redo").addEventListener("click", redo);
+document.addEventListener("keydown", e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (!(e.target === document.body || $("tg").contains(e.target))) return;
+  const z = e.code === "KeyZ", y = e.code === "KeyY";
+  if (z || y) { e.preventDefault(); (y || e.shiftKey ? redo : undo)(); }
+});
 
 const snap = () => JSON.stringify(S);
-function restore(str) { S = JSON.parse(str); selId = null; afterStructure(true); save(); }
+function restore(str) { S = JSON.parse(str); selId = null; afterStructure(true); record(); save(); markTpl(); }
 
 const byId = id => S.topics.find(t => t.id === id);
 function reaches(from, to) {
@@ -81,7 +114,7 @@ function removeEdge(a, b) { S.edges = S.edges.filter(e => !(e[0] === a && e[1] =
 function addTopic() {
   const t = { id: uid(), name: "Новая тема", w: 1, desc: "", c: S.sections[0].id, x: 0, y: 0 };
   S.topics.push(t); touch(); selId = t.id;
-  afterStructure(); list.scrollTop = 0;
+  afterStructure(); reveal();
   const ni = list.querySelector(".tg-edit input[name=name]");
   if (ni) { ni.focus(); ni.select(); }
   if (!inView(t)) fit();
@@ -98,7 +131,7 @@ function delTopic(id) {
 function loadTemplate(id) {
   const before = snap(), keep = S.total, had = S.dirty && S.topics.length;
   S = fromTemplate(id); S.total = keep; selId = null;
-  afterStructure(true); save(); markTpl();
+  afterStructure(true); record(); save(); markTpl();
   if (had) msg("Граф заменён шаблоном", () => restore(before));
 }
 /* ───────────── сообщения ───────────── */
@@ -113,7 +146,8 @@ function msg(text, undo) {
 function kahn() {
   const ix = new Map(S.topics.map((t, i) => [t.id, i])), indeg = new Map(S.topics.map(t => [t.id, 0])), adj = new Map(S.topics.map(t => [t.id, []]));
   S.edges.forEach(([a, b]) => { adj.get(a).push(b); indeg.set(b, indeg.get(b) + 1); });
-  const sortL = ids => ids.map(byId).sort((p, q) => p.w - q.w || ix.get(p.id) - ix.get(q.id));
+  const order = new Map(S.sections.map((x, i) => [x.id, i]));   // в шаге: сначала раздел, потом вес
+  const sortL = ids => ids.map(byId).sort((p, q) => order.get(p.c) - order.get(q.c) || p.w - q.w || ix.get(p.id) - ix.get(q.id));
   let cur = sortL(S.topics.filter(t => indeg.get(t.id) === 0).map(t => t.id)), done = 0;
   const steps = [];
   while (cur.length) {
@@ -159,7 +193,7 @@ function updatePlan() {
   plan.scrollTop = top;
   sumEl.textContent = S.topics.length ? "Тем: " + S.topics.length + " · сумма весов: " + fmtW(sumW) + (useT ? " · всего " + fmtTime(T) : "") : "";
 }
-totalIn.addEventListener("input", () => { S.total = totalIn.value; touch(); updatePlan(); });
+totalIn.addEventListener("input", () => { S.total = totalIn.value; touch("total"); updatePlan(); });
 
 /* ───────────── список тем (слева) ───────────── */
 const list = $("tg-list"), countEl = $("tg-count");
@@ -168,8 +202,7 @@ function renderList() {
   countEl.textContent = String(S.topics.length);
   list.append(sectionsBox());
   const sel = byId(selId);
-  if (sel) list.append(editor(sel));
-  S.topics.forEach(t => { if (t !== sel) list.append(item(t)); });
+  S.topics.forEach(t => list.append(t === sel ? editor(t) : item(t)));   // редактор остаётся на месте темы
   if (!S.topics.length) list.append(el("p", "tg-empty", "Нажмите «+ Тема», чтобы добавить первую тему."));
   list.scrollTop = top;
 }
@@ -178,11 +211,10 @@ function item(t) {
   const grip = el("button", "tg-grip"); grip.type = "button"; grip.title = "Перетащите или нажимайте ↑ ↓"; grip.setAttribute("aria-label", "Переместить тему «" + t.name + "»: перетащите или нажимайте стрелки вверх и вниз");
   grip.innerHTML = '<svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><g fill="currentColor"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></g></svg>';
   const dot = el("i", "tg-dot"); dot.style.setProperty("--c", colOf(t));
-  const name = el("button", "tg-name", t.name || "Без названия"); name.type = "button"; name.addEventListener("click", () => select(t.id, true));
+  const name = el("button", "tg-name", t.name || "Без названия"); name.type = "button";
   const w = el("span", "tg-w", "×" + fmtW(t.w));
-  const ed = el("button", "tg-ib", "✎"); ed.type = "button"; ed.title = "Редактировать"; ed.setAttribute("aria-label", "Редактировать «" + t.name + "»"); ed.addEventListener("click", () => select(t.id, true));
-  const del = el("button", "tg-ib tg-ib-del", "×"); del.type = "button"; del.title = "Удалить"; del.setAttribute("aria-label", "Удалить «" + t.name + "»"); del.addEventListener("click", () => delTopic(t.id));
-  d.append(grip, dot, name, w, ed, del);
+  d.append(grip, dot, name, w);
+  d.addEventListener("click", e => { if (!e.target.closest(".tg-grip")) select(t.id, true); });
   grip.addEventListener("pointerdown", e => startDrag(e, d));
   grip.addEventListener("keydown", e => keyMove(e, t.id));
   return d;
@@ -217,10 +249,10 @@ function editor(t) {
   head.append(dot, el("b", "", "Тема"));
   const ok = el("button", "tg-btn", "Готово"); ok.type = "button"; ok.addEventListener("click", () => select(null)); head.append(ok);
   const f1 = el("div", "tg-field"), nl = el("label", "", "Название"), ni = el("input"); ni.name = "name"; ni.type = "text"; ni.value = t.name; ni.autocomplete = "off"; nl.htmlFor = ni.id = "tg-f-name";
-  ni.addEventListener("input", () => { t.name = ni.value; touch(); rebuild(); updatePlan(); });
+  ni.addEventListener("input", () => { t.name = ni.value; touch("name" + t.id); rebuild(); updatePlan(); });
   f1.append(nl, ni);
   const f2 = el("div", "tg-field"), wl = el("label", "", "Вес (коэффициент сложности)"), wi = el("input"); wi.type = "number"; wi.min = "0.1"; wi.step = "0.5"; wi.value = t.w; wl.htmlFor = wi.id = "tg-f-w";
-  wi.addEventListener("input", () => { const v = parseFloat(wi.value.replace(",", ".")); if (v > 0) { t.w = v; touch(); rebuild(); updatePlan(); } });
+  wi.addEventListener("input", () => { const v = parseFloat(wi.value.replace(",", ".")); if (v > 0) { t.w = v; touch("w" + t.id); rebuild(); updatePlan(); } });
   wi.addEventListener("blur", () => { wi.value = t.w; });
   f2.append(wl, wi);
   const f3 = el("div", "tg-field"), cl = el("label", "", "Раздел"), ss = el("select");
@@ -229,7 +261,7 @@ function editor(t) {
   ss.addEventListener("change", () => { t.c = ss.value; touch(); afterStructure(); });
   f3.append(cl, ss);
   const f4 = el("div", "tg-field"), dl = el("label", "", "Описание"), di = el("textarea"); di.value = t.desc; di.rows = 3; dl.htmlFor = di.id = "tg-f-desc";
-  di.addEventListener("input", () => { t.desc = di.value; touch(); });
+  di.addEventListener("input", () => { t.desc = di.value; touch("desc" + t.id); });
   f4.append(dl, di);
   const acts = el("div", "tg-actions"), del = el("button", "tg-btn tg-btn-del", "Удалить тему"); del.type = "button"; del.addEventListener("click", () => delTopic(t.id)); acts.append(del);
   d.append(head, f1, f2, f3, f4, chipsField(t, "prev"), chipsField(t, "next"), acts);
@@ -239,8 +271,15 @@ function editor(t) {
 function select(id, scroll) {
   selId = id && byId(id) ? id : null;
   renderList(); updatePlan();
-  if (selId && scroll) { list.scrollTop = 0; }
+  if (selId && scroll) reveal();
   req();
+}
+
+// прокручивает только список (не страницу), если редактор не виден целиком
+function reveal() {
+  const ed = list.querySelector(".tg-edit"); if (!ed) return;
+  const r = ed.getBoundingClientRect(), lr = list.getBoundingClientRect();
+  if (r.top < lr.top || r.bottom > lr.bottom) list.scrollTop += r.top - lr.top - 8;
 }
 
 let secOpen = false;
@@ -270,11 +309,9 @@ function sectionsBox() {
 }
 
 /* ───────────── перетаскивание тем ───────────── */
-function listItems(except) { return [...list.children].filter(c => c.classList.contains("tg-item") && !c.classList.contains("tg-edit") && c !== except); }
+function listItems(except) { return [...list.children].filter(c => c.classList.contains("tg-item") && c !== except); }
 function commitOrder() {
-  const dom = listItems().map(e => e.dataset.id), pin = S.topics.findIndex(t => t.id === selId), pinned = pin >= 0 ? S.topics[pin] : null;
-  const arr = dom.map(byId).filter(Boolean);
-  if (pinned) arr.splice(Math.min(pin, arr.length), 0, pinned);
+  const arr = listItems().map(e => byId(e.dataset.id)).filter(Boolean);
   if (arr.length !== S.topics.length) return;
   S.topics = arr; touch(); rebuild(); updatePlan();
 }
@@ -285,8 +322,7 @@ function keyMove(e, id) {
   const ids = listItems().map(x => x.dataset.id), i = ids.indexOf(id), j = i + d;
   if (j < 0 || j >= ids.length) return;
   [ids[i], ids[j]] = [ids[j], ids[i]];
-  const pin = S.topics.findIndex(t => t.id === selId), pinned = pin >= 0 ? S.topics[pin] : null, arr = ids.map(byId);
-  if (pinned) arr.splice(Math.min(pin, arr.length), 0, pinned);
+  const arr = ids.map(byId);
   S.topics = arr; touch(); rebuild(); updatePlan(); renderList();
   const gr = list.querySelector('.tg-item[data-id="' + id + '"] .tg-grip');
   if (gr) { gr.focus(); gr.scrollIntoView({ block: "nearest" }); }
@@ -408,21 +444,33 @@ function afterStructure(refit) {
   if (refit) { fit(); fade = RM ? 1 : 0; t0 = performance.now(); }
   req();
 }
+const narrow = () => matchMedia("(max-width:1000px)").matches;
+function insets() {
+  const o = { l: 0, r: 0, t: 0, b: 0 }, box = $("tg");
+  if (narrow() && !box.classList.contains("is-full")) return o;
+  const c = cv.getBoundingClientRect(), L = box.querySelector(".tg-left").getBoundingClientRect(), R = box.querySelector(".tg-right").getBoundingClientRect();
+  const noL = box.classList.contains("no-l"), noR = box.classList.contains("no-r");
+  if (narrow()) { if (!noL) o.t = L.bottom - c.top + 14; if (!noR) o.b = c.bottom - R.top + 14; }
+  else { if (!noL) o.l = L.right - c.left + 14; if (!noR) o.r = c.right - R.left + 14; }
+  return o;
+}
+const view = () => { const o = insets(), w = Math.max(1, W - o.l - o.r), h = Math.max(1, H - o.t - o.b); return { w, h, x: o.l, y: o.t, cx: o.l + w / 2, cy: o.t + h / 2 }; };
 function fit() {
   if (!W) { needFit = true; return; }
   needFit = false;
-  if (!N.length) { V = { k: 1, x: W / 2, y: H / 2 }; return; }
+  const A = view();
+  if (!N.length) { V = { k: 1, x: A.cx, y: A.cy }; return; }
   let a = 1e9, b = -1e9, u = 1e9, d = -1e9;
   N.forEach(n => { a = Math.min(a, n.x); b = Math.max(b, n.x); u = Math.min(u, n.y); d = Math.max(d, n.y); });
-  const pad = 70, k = clamp(Math.min(W / (b - a + 2 * pad), H / (d - u + 2 * pad)), .15, 1.6);
-  V.k = k; V.x = W / 2 - (a + b) / 2 * k; V.y = H / 2 - (u + d) / 2 * k;
+  const pad = 70, k = clamp(Math.min(A.w / (b - a + 2 * pad), A.h / (d - u + 2 * pad)), .15, 1.6);
+  V.k = k; V.x = A.cx - (a + b) / 2 * k; V.y = A.cy - (u + d) / 2 * k;
 }
-const inView = t => { const x = t.x * V.k + V.x, y = t.y * V.k + V.y; return x > 20 && x < W - 20 && y > 20 && y < H - 20; };
+const inView = t => { const x = t.x * V.k + V.x, y = t.y * V.k + V.y; const A = view(); return x > A.x + 20 && x < A.x + A.w - 20 && y > A.y + 20 && y < A.y + A.h - 20; };
 function clampView() {
   if (!W || !N.length) return;
   let a = 1e9, b = -1e9, u = 1e9, d = -1e9;
   N.forEach(n => { a = Math.min(a, n.x); b = Math.max(b, n.x); u = Math.min(u, n.y); d = Math.max(d, n.y); });
-  const m = Math.min(220, W * .4, H * .4), k = V.k, lx = m - b * k, hx = W - m - a * k, ly = m - d * k, hy = H - m - u * k;
+  const A = view(), m = Math.min(220, A.w * .4, A.h * .4), k = V.k, lx = A.x + m - b * k, hx = A.x + A.w - m - a * k, ly = A.y + m - d * k, hy = A.y + A.h - m - u * k;
   V.x = lx > hx ? (lx + hx) / 2 : clamp(V.x, lx, hx); V.y = ly > hy ? (ly + hy) / 2 : clamp(V.y, ly, hy);
 }
 function zoomAt(px, py, f) { const k = clamp(V.k * f, .15, 4), r = k / V.k; V.x = px - (px - V.x) * r; V.y = py - (py - V.y) * r; V.k = k; clampView(); req(); }
@@ -434,7 +482,7 @@ function draw() {
   const T = performance.now() / 1e3, C = TH(), act = hov || NB.get(selId) || null, near = act ? new Set([act, ...act.out, ...act.inn]) : null, k = V.k;
   const na = n => fade * (near ? near.has(n) ? 1 : .16 : 1);
   g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H);
-  if (!N.length) { g.font = "600 14px font2,system-ui,sans-serif"; g.fillStyle = C.mut; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("Граф пуст — добавьте тему слева", W / 2, H / 2); return; }
+  if (!N.length) { g.font = "600 14px font2,system-ui,sans-serif"; g.fillStyle = C.mut; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("Граф пуст — добавьте тему слева", view().cx, view().cy); return; }
   g.save(); g.translate(V.x, V.y); g.scale(k, k); g.lineCap = "round";
   E.forEach((e, ei) => {
     const on = act && (e.s === act || e.t === act), he = hovE === e.key, s = e.s, t = e.t, dx = t.x - s.x, dy = t.y - s.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
@@ -572,12 +620,12 @@ cv.addEventListener("keydown", e => {
   if (d && N.length) { e.preventDefault(); const cur = N.findIndex(n => n.id === selId); select(N[((cur < 0 ? (d > 0 ? -1 : 0) : cur) + d + N.length) % N.length].id, true); }
   else if (e.key === "Escape") select(null);
   else if (e.key === "Delete" && selId) delTopic(selId);
-  else if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomAt(W / 2, H / 2, 1.2); }
-  else if (e.key === "-") { e.preventDefault(); zoomAt(W / 2, H / 2, 1 / 1.2); }
+  else if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomAt(view().cx, view().cy, 1.2); }
+  else if (e.key === "-") { e.preventDefault(); zoomAt(view().cx, view().cy, 1 / 1.2); }
   else if (e.key === "0") { e.preventDefault(); fit(); req(); }
 });
-$("tg-in").addEventListener("click", () => zoomAt(W / 2, H / 2, 1.3));
-$("tg-out").addEventListener("click", () => zoomAt(W / 2, H / 2, 1 / 1.3));
+$("tg-in").addEventListener("click", () => zoomAt(view().cx, view().cy, 1.3));
+$("tg-out").addEventListener("click", () => zoomAt(view().cx, view().cy, 1 / 1.3));
 $("tg-home").addEventListener("click", () => { fit(); req(); });
 $("tg-add").addEventListener("click", addTopic);
 
@@ -607,6 +655,29 @@ $("tg-dl").addEventListener("click", async e => {
   b.disabled = false; b.textContent = label;
 });
 
+/* ───────────── файл плана: сохранить и открыть ───────────── */
+const FORMAT = "bm-topic-plan";
+$("tg-save").addEventListener("click", () => {
+  if (!S.topics.length) return msg("В плане пока нет тем");
+  const data = JSON.stringify(Object.assign({ format: FORMAT, v: 1 }, JSON.parse(stateStr())), null, 1);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type: "application/json" })); a.download = "plan.json"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+});
+const fileIn = $("tg-file");
+$("tg-open").addEventListener("click", () => fileIn.click());
+fileIn.addEventListener("change", async () => {
+  const f = fileIn.files[0]; fileIn.value = "";
+  if (!f) return;
+  try {
+    if (f.size > 1e6) throw 0;
+    const d = JSON.parse(await f.text()), next = d.format === FORMAT && d.v === 1 ? parseState(d) : null;
+    if (!next || next.topics.length > 500 || new Set(next.topics.map(t => t.id)).size !== next.topics.length) throw 0;
+    next.dirty = true;   // открытый план не должен заменяться шаблоном
+    S = next; selId = null; afterStructure(true); record(); save(); markTpl();
+    msg("План открыт из файла", undo);
+  } catch (e) { msg("Не получилось открыть: это не файл плана или он повреждён"); }
+});
+
 const fullBtn = document.querySelector("#tg .full-btn");
 function setFull(on) {
   $("tg").classList.toggle("is-full", on); document.documentElement.style.overflow = document.body.style.overflow = on ? "hidden" : "";
@@ -614,7 +685,7 @@ function setFull(on) {
   const root = document.documentElement, active = document.fullscreenElement || document.webkitFullscreenElement;
   const fn = on ? !active && (root.requestFullscreen || root.webkitRequestFullscreen) : active && (document.exitFullscreen || document.webkitExitFullscreen);
   if (fn) { const p = fn.call(on ? root : document); p && p.catch(() => {}); }
-  fullBtn.setAttribute("aria-pressed", String(on)); fullBtn.setAttribute("aria-label", on ? fullBtn.dataset.labelOff : fullBtn.dataset.labelOn);
+  fullBtn.querySelector("path").setAttribute("d", on ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"); fullBtn.setAttribute("aria-pressed", String(on)); fullBtn.setAttribute("aria-label", on ? fullBtn.dataset.labelOff : fullBtn.dataset.labelOn);
   applyPanes();
   requestAnimationFrame(() => { size(); fit(); req(); });
 }
@@ -629,13 +700,13 @@ const tg = $("tg"), splitL = $("tg-split-l"), splitR = $("tg-split-r");
 let pane = { l: .26, r: .24 };
 try { const p = JSON.parse(localStorage.getItem(PKEY)); if (p && p.l > 0 && p.r > 0) pane = { l: +p.l, r: +p.r }; } catch (e) {}
 const MINP = 230, MIDMIN = 320, GAP = 28;
-const hidden = { l: false, r: false };   // скрытые панели (только в полноэкранном режиме)
+const hidden = { l: false, r: false };   // скрытые панели
 const isFull = () => tg.classList.contains("is-full");
 const isVert = () => isFull() && matchMedia("(max-width:1000px)").matches;
 const minPane = () => isVert() ? 120 : MINP;
 function applyPanes() {
-  const v = isVert(), full = isFull(), w = (v ? tg.clientHeight : tg.clientWidth) - (full ? 32 : 0); if (w <= 0) return;
-  const min = minPane(), mid = v ? 160 : MIDMIN, gap = v ? 44 : GAP, noL = full && hidden.l, noR = full && hidden.r;
+  const v = isVert(), full = isFull(), w = (v ? tg.clientHeight : tg.clientWidth) - (full ? 32 : 20); if (w <= 0) return;
+  const min = minPane(), mid = v ? 160 : MIDMIN, gap = v ? 44 : GAP, can = full || !narrow(), noL = can && hidden.l, noR = can && hidden.r;
   const l = noL ? 0 : clamp(pane.l * w, min, Math.max(min, w - gap - mid - (noR ? 0 : min)));
   const r = noR ? 0 : clamp(pane.r * w, min, Math.max(min, w - gap - mid - l));
   tg.style.setProperty("--pl", Math.round(l) + "px"); tg.style.setProperty("--pr", Math.round(r) + "px");
@@ -649,9 +720,9 @@ function splitter(node, side) {
     e.preventDefault(); node.setPointerCapture(e.pointerId); node.classList.add("on"); document.body.classList.add("tg-resizing");
     const i = side === "l" ? 0 : 1;
     const mv = ev => {
-      const rc = tg.getBoundingClientRect(), v = isVert(), pad = isFull() ? 16 : 0, size = (v ? rc.height : rc.width) - 2 * pad;
+      const rc = tg.getBoundingClientRect(), v = isVert(), pad = isFull() ? 16 : 10, size = (v ? rc.height : rc.width) - 2 * pad;
       const dist = (v ? (i ? rc.bottom - ev.clientY : ev.clientY - rc.top) : (i ? rc.right - ev.clientX : ev.clientX - rc.left)) - pad - 7;
-      hidden[side] = isFull() && dist < minPane() / 2;
+      hidden[side] = dist < minPane() / 2;
       if (!hidden[side]) pane[side] = dist / size;
       const u = applyPanes(); if (u && !hidden[side]) pane[side] = u[i] / u[2];
     };
@@ -661,8 +732,8 @@ function splitter(node, side) {
   node.addEventListener("keydown", e => {
     const v = isVert(), d = e.key === (v ? "ArrowUp" : "ArrowLeft") ? -1 : e.key === (v ? "ArrowDown" : "ArrowRight") ? 1 : 0; if (!d) return;
     e.preventDefault(); const i = side === "l" ? 0 : 1, grow = i ? -d : d, u = applyPanes(); if (!u) return;
-    if (hidden[side] && isFull()) { if (grow > 0) hidden[side] = false; }
-    else if (isFull() && grow < 0 && u[i] <= minPane() + 1) hidden[side] = true;
+    if (hidden[side]) { if (grow > 0) hidden[side] = false; }
+    else if (grow < 0 && u[i] <= minPane() + 1) hidden[side] = true;
     else pane[side] = (u[i] + grow * (e.shiftKey ? 48 : 16)) / u[2];
     const n = applyPanes(); if (!hidden[side]) pane[side] = n[i] / n[2];
     savePanes();
@@ -674,7 +745,8 @@ window.addEventListener("resize", applyPanes);
 
 /* ───────────── запуск ───────────── */
 S = loadSaved() || fromTemplate("profile");
-applyPanes(); afterStructure(); markTpl();
+if (!S.dirty && X.modes[S.tpl]) S = Object.assign(fromTemplate(S.tpl), { total: S.total });
+applyPanes(); afterStructure(); markTpl(); last = stateStr(); markHistory();
 new ResizeObserver(size).observe(cv);
 document.addEventListener("themechange", () => { renderList(); updatePlan(); req(); });
 document.fonts && document.fonts.ready.then(() => { rebuild(); });

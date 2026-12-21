@@ -137,3 +137,56 @@
     else initPanel(current);
   });
 })();
+
+/* ── инструменты: изображение на всё окно, панель поверх него с ползунком (как в графе тем) ── */
+(() => {
+  "use strict";
+  const KEY = "bm-tools-pane", MIN = 230, MID = 320, DEF = 360;
+  const wide = () => matchMedia("(min-width:1001px)").matches;
+  let width = DEF;
+  try { width = +localStorage.getItem(KEY) || DEF; } catch (e) {}
+  const all = [];
+  window.PANEL_INSET = node => {               // сколько px изображения закрыто панелью
+    const l = node.closest(".graph-layout");
+    if (!l || !wide() || !l.closest(".tools-section") || l.classList.contains("no-r")) return 0;
+    return l.querySelector(".graph-panel").offsetWidth + (l.classList.contains("is-full") ? 16 : 10) + 14;
+  };
+  document.querySelectorAll(".tools-section .graph-layout").forEach(l => {
+    const s = document.createElement("div");
+    s.className = "gl-split"; s.tabIndex = 0; s.append(document.createElement("span"));
+    s.setAttribute("role", "separator"); s.setAttribute("aria-orientation", "vertical"); s.setAttribute("aria-label", "Ширина панели");
+    l.append(s);
+    let hidden = false;
+    const off = () => l.classList.contains("is-full") ? 16 : 10;
+    const apply = () => {
+      const w = l.clientWidth - 2 * off(); if (w <= 0) return;
+      const px = hidden ? 0 : Math.round(Math.max(MIN, Math.min(width, w - MID)));
+      l.style.setProperty("--pr", px + "px"); l.classList.toggle("no-r", hidden);
+      s.setAttribute("aria-valuenow", Math.round(px / w * 100));
+    };
+    const save = () => { try { localStorage.setItem(KEY, Math.round(width)); } catch (e) {} };
+    const set = px => { hidden = px < MIN / 2; if (!hidden) width = Math.max(MIN, Math.min(px, l.clientWidth - 2 * off() - MID)); apply(); };
+    s.addEventListener("pointerdown", e => { if (e.button) return; e.preventDefault(); s.setPointerCapture(e.pointerId); s.classList.add("on"); });
+    s.addEventListener("pointermove", e => { if (s.classList.contains("on")) set(l.getBoundingClientRect().right - e.clientX - off() - 7); });
+    const end = () => { s.classList.remove("on"); save(); };
+    s.addEventListener("pointerup", end); s.addEventListener("pointercancel", end);
+    s.addEventListener("keydown", e => {
+      const d = e.key === "ArrowLeft" ? 1 : e.key === "ArrowRight" ? -1 : 0; if (!d) return;
+      e.preventDefault();
+      const step = e.shiftKey ? 48 : 16;
+      if (hidden) { if (d > 0) { hidden = false; apply(); } }
+      else if (d < 0 && l.querySelector(".graph-panel").offsetWidth <= MIN + 1) { hidden = true; apply(); }
+      else set(l.querySelector(".graph-panel").offsetWidth + d * step);
+      save();
+    });
+    s.addEventListener("dblclick", () => { width = DEF; hidden = false; apply(); save(); });
+    all.push(apply);
+    let shown = false;
+    new ResizeObserver(() => {
+      if (!l.clientWidth) return;
+      apply();
+      if (!shown) { shown = true; const h = l.querySelector('[id$="-home"]'); h && h.click(); }   // первый показ: центр в свободной части
+    }).observe(l);
+  });
+  addEventListener("resize", () => all.forEach(f => f()));
+})();

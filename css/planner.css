@@ -134,3 +134,38 @@ body.tg-dragging,body.tg-dragging *{cursor:grabbing!important;user-select:none;-
 .tg.is-full .tg-right{overflow-y:auto}
 .tg.is-full .tg-plan{flex:1 0 120px}
 }
+
+.graph-tools.tg-history{top:62px}
+.graph-tools.tg-history button{display:flex;align-items:center;justify-content:center;padding:0}
+.tg-files{display:flex;gap:8px;margin-top:8px}
+.tg-files .fn-add{flex:1;min-height:40px}
+
+/* граф занимает всё окно и не меняет размер, боковые панели лежат поверх */
+@media(min-width:1001px){
+.tg{--off:10px;position:relative;display:block}
+.tg.is-full{--off:16px}
+.tg .tg-mid{position:absolute;inset:0}
+.tg .tg-left,.tg .tg-right{position:absolute;z-index:2;top:var(--off);bottom:var(--off);width:var(--pl);box-shadow:0 12px 34px var(--navy-14)}
+.tg .tg-left{left:var(--off)}
+.tg .tg-right{right:var(--off);width:var(--pr)}
+.tg .tg-split{position:absolute;z-index:2;top:var(--off);bottom:var(--off);width:14px}
+.tg #tg-split-l{left:calc(var(--off) + var(--pl))}
+.tg #tg-split-r{right:calc(var(--off) + var(--pr))}
+.tg .tg-mid .graph-tools{right:calc(var(--off) + var(--pr) + 24px)}
+.tg .tg-hint{left:calc(var(--off) + var(--pl) + 24px);right:calc(var(--off) + var(--pr) + 24px)}
+.tg .tg-toast{left:calc(var(--off) + var(--pl) + 24px);max-width:calc(100% - var(--pl) - var(--pr) - 80px)}
+}
+@media(max-width:1000px){
+.tg.is-full{display:block}
+.tg.is-full .tg-mid{position:absolute;inset:0;height:auto}
+.tg.is-full .tg-left,.tg.is-full .tg-right{position:absolute;z-index:2;left:10px;right:10px}
+.tg.is-full .tg-left{top:16px;height:var(--pl)}
+.tg.is-full .tg-right{bottom:16px;height:var(--pr)}
+.tg.is-full .tg-split{position:absolute;z-index:2;left:10px;right:10px;height:22px}
+.tg.is-full #tg-split-l{top:calc(16px + var(--pl))}
+.tg.is-full #tg-split-r{bottom:calc(16px + var(--pr))}
+.tg.is-full .graph-tools{top:calc(var(--pl) + 46px)}
+.tg.is-full .graph-tools.tg-history{top:calc(var(--pl) + 94px)}
+.tg.is-full .tg-toast{bottom:calc(var(--pr) + 46px)}
+.tg.is-full .tg-hint{bottom:calc(var(--pr) + 46px)}
+}

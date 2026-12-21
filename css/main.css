@@ -273,3 +273,44 @@ html.no-ap{animation:none}
 .graph-stage.neon::after,.graph-panel.neon::after{display:none}
 .graph-stage.neon,.graph-panel.neon{box-shadow:0 0 0 calc(2px + var(--neon-glow,.5)) color-mix(in srgb,var(--neon-blue) calc(19% + var(--neon-glow,.5) * 46%),transparent),0 0 calc(8px + var(--neon-glow,.5) * 14px) color-mix(in srgb,var(--neon-blue) calc(6% + var(--neon-glow,.5) * 26%),transparent)}
 @media(prefers-reduced-motion:reduce),print{:root{animation:none}.graph-stage.neon,.graph-panel.neon{box-shadow:none}}
+
+.gl-split{display:none}
+@media(min-width:1001px){
+.tools-section .graph-layout{--off:10px;--pr:360px}
+.tools-section .graph-layout.is-full{--off:16px}
+.tools-section .graph-layout:not(.is-full){position:relative;display:block;height:clamp(560px,calc(100svh - 250px),880px)}
+.tools-section .graph-layout.is-full{display:block}
+.tools-section .graph-layout .graph-stage{position:absolute;inset:0;height:auto;min-height:0}
+.tools-section .graph-layout .graph-panel{position:absolute;z-index:3;top:var(--off);bottom:var(--off);right:var(--off);width:var(--pr);max-height:none!important;overflow-y:auto}
+.tools-section .graph-layout.no-r .graph-panel{visibility:hidden}
+.tools-section .graph-layout .gl-split{position:absolute;z-index:3;top:var(--off);bottom:var(--off);right:calc(var(--off) + var(--pr));display:flex;width:14px;align-items:center;justify-content:center;cursor:col-resize;touch-action:none;outline:0}
+.tools-section .graph-layout .gl-split span{width:4px;height:64px;border-radius:2px;background:var(--line);transition:background var(--t),height var(--t)}
+.tools-section .graph-layout .gl-split:hover span,.tools-section .graph-layout .gl-split:focus-visible span,.tools-section .graph-layout .gl-split.on span{height:96px;background:var(--accent)}
+.tools-section .graph-layout .graph-tools{right:calc(var(--off) + var(--pr) + 24px)}
+.tools-section .graph-layout .graph-hint{right:calc(var(--off) + var(--pr) + 24px)}
+.tools-section .graph-layout .calc-stage .calc-lines{right:calc(var(--off) + var(--pr) + 14px)}
+}
+
+/* перетаскивание строк инструментов — как в графе тем */
+.is-ph{outline:1.5px dashed var(--accent);outline-offset:-1.5px;border-radius:12px;background:var(--accent-soft)}
+.is-ph>*{visibility:hidden}
+.rd-ghost{position:fixed!important;z-index:1000;margin:0!important;box-sizing:border-box;border:1px solid var(--accent);border-radius:12px;background:var(--surface);box-shadow:0 14px 36px rgba(0,0,0,.28);pointer-events:none;will-change:transform}
+.rd-ghost .row-grip{color:var(--accent);opacity:1}
+body.rd-dragging,body.rd-dragging *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+
+/* переключатели в виде числовой оси: пункты — точки на прямой, выбранный отмечен отрезком */
+.seg.seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;gap:0;width:min(100%,620px);margin:0 0 24px;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.seg.seg::before{content:"";position:absolute;left:0;right:0;bottom:6px;height:2px;background:var(--line)}
+.seg.seg::after{content:"";position:absolute;left:0;bottom:5px;width:var(--w,0px);height:4px;border-radius:2px;background:var(--accent);transform:translateX(var(--x,0px));opacity:0}
+.seg.seg.has-sel::after{opacity:1}
+.seg.seg.is-ready::after{transition:transform .35s var(--ease),width .35s var(--ease)}
+.seg.seg .tools-tab{position:relative;min-height:48px;padding:8px 8px 24px;border:0;border-radius:10px;color:var(--muted);background:none;font-size:15px;line-height:1.25;white-space:normal}
+.seg.seg .tools-tab::after{content:"";position:absolute;z-index:1;left:50%;bottom:1px;width:8px;height:8px;border:2px solid var(--line);border-radius:50%;background:var(--paper);opacity:1;transform:translateX(-50%);transition:transform var(--t),border-color var(--t),background var(--t)}
+.seg.seg .tools-tab:hover{color:var(--ink)}
+.seg.seg .tools-tab:hover::after{border-color:var(--accent)}
+.seg.seg .tools-tab[aria-selected=true],.seg.seg .tools-tab[aria-pressed=true]{color:var(--ink);background:none}
+.seg.seg .tools-tab[aria-selected=true]::after,.seg.seg .tools-tab[aria-pressed=true]::after{border-color:var(--accent);background:var(--accent);transform:translateX(-50%) scale(1.5)}
+.seg.seg.tools-main .tools-tab{min-height:62px;font-size:clamp(18px,2.4vw,26px)}
+#panel-geometry>.seg.seg{margin-left:0}
+@media(max-width:640px){.seg.seg .tools-tab{padding-inline:3px;font-size:13px}.seg.seg.tools-main .tools-tab{min-height:54px;font-size:18px}}
+@media(prefers-reduced-motion:reduce){.seg.seg::after{transition:none!important}}
