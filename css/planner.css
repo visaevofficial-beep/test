@@ -1,0 +1,136 @@
+/* Граф тем: список — граф — план. Стиль как у прежнего графа: те же цвета, рамки 1px, умеренные скругления */
+.tg-section{padding-bottom:64px}
+
+/* шаблоны */
+
+/* три панели */
+.tg{--pl:360px;--pr:380px;display:grid;grid-template-columns:var(--pl) 14px minmax(0,1fr) 14px var(--pr);height:clamp(560px,calc(100svh - 250px),880px)}
+.tg-pane{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border:1px solid var(--line);border-radius:20px;background:var(--surface)}
+.tg-head{display:flex;flex:none;align-items:center;justify-content:space-between;gap:10px;min-height:58px;padding:10px 14px 10px 18px;border-bottom:1px solid var(--line)}
+.tg-head h2{display:flex;align-items:center;gap:10px;margin:0;color:var(--ink);font-size:15px;font-weight:800;letter-spacing:-.01em}
+.tg-count{padding:2px 8px;border-radius:6px;color:var(--accent);background:var(--accent-soft);font-size:12px;font-weight:800}
+
+/* ползунки */
+.tg-split{display:flex;align-items:center;justify-content:center;cursor:col-resize;touch-action:none;outline:0}
+.tg-split span{width:4px;height:64px;border-radius:2px;background:var(--line);transition:background var(--t),height var(--t)}
+.tg-split:hover span,.tg-split:focus-visible span,.tg-split.on span{height:96px;background:var(--accent)}
+body.tg-resizing,body.tg-resizing *{cursor:col-resize!important;user-select:none}
+
+/* кнопки и поля */
+.tg-btn{min-height:34px;padding:0 14px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:transparent;font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer;transition:color var(--t),background var(--t),border-color var(--t)}
+.tg-btn:hover{border-color:var(--muted)}
+.tg-btn-acc{color:var(--white);border-color:var(--accent);background:var(--accent)}
+.tg-btn-acc:hover{border-color:var(--accent);filter:brightness(1.1)}
+.tg-btn-del{color:#e11d1d;border-color:#e11d1d55}
+.tg-btn-del:hover{color:var(--white);border-color:#e11d1d;background:#e11d1d}
+.tg-empty{margin:18px 10px;color:var(--muted);font-size:13px;line-height:1.6}
+
+/* список тем */
+.tg-list,.tg-plan{position:relative;flex:1;min-height:0;overflow-y:auto;padding:10px;overscroll-behavior:contain;scrollbar-width:thin}
+.tg-item{display:flex;align-items:center;gap:6px;min-height:46px;margin-bottom:6px;padding:5px 6px 5px 4px;border:1px solid var(--line);border-radius:12px;color:var(--ink);background:var(--paper);font-size:14px;transition:border-color var(--t)}
+.tg-item:hover{border-color:var(--muted)}
+.tg-grip{display:grid;flex:none;place-items:center;width:28px;height:34px;padding:0;border:0;border-radius:8px;color:var(--muted);background:transparent;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.tg-grip:hover,.tg-grip:focus-visible{color:var(--ink);background:var(--paper-2)}
+.tg-dot{flex:none;width:11px;height:11px;border-radius:50%;background:var(--c)}
+.tg-name{flex:1;min-width:0;padding:6px 2px;border:0;overflow:hidden;color:var(--ink);background:transparent;font:inherit;font-weight:700;text-align:left;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.tg-w{flex:none;padding:2px 7px;border-radius:6px;color:var(--accent);background:var(--accent-soft);font-size:12px;font-weight:800}
+.tg-ib{flex:none;width:30px;height:30px;border:0;border-radius:8px;color:var(--muted);background:transparent;font-size:16px;line-height:1;cursor:pointer;transition:color var(--t),background var(--t)}
+.tg-ib:hover,.tg-ib:focus-visible{color:var(--ink);background:var(--paper-2)}
+.tg-ib-del:hover,.tg-ib-del:focus-visible{color:var(--white);background:#e11d1d}
+
+/* перетаскивание: «призрак» следует за курсором, на его месте — пустая рамка */
+.tg-item.is-ph{border:1.5px dashed var(--accent);background:var(--accent-soft);box-sizing:border-box}
+.tg-item.is-ph>*{visibility:hidden}
+.tg-ghost{position:fixed;z-index:1000;margin:0;box-sizing:border-box;border-color:var(--accent);background:var(--surface);box-shadow:0 14px 36px rgba(0,0,0,.28);pointer-events:none;will-change:transform}
+.tg-ghost .tg-grip{cursor:grabbing;color:var(--accent)}
+body.tg-dragging,body.tg-dragging *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+
+/* карточка редактирования (поднята вверх списка) */
+.tg-edit{display:block;padding:14px;border:1.5px solid var(--accent);background:var(--paper)}
+.tg-edit:hover{border-color:var(--accent)}
+.tg-edit-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.tg-edit-head b{flex:1;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.tg-field{margin-bottom:12px}
+.tg-field label{display:block;margin-bottom:5px;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.04em}
+.tg-edit input,.tg-edit textarea,.tg-edit select,.tg-foot input{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:var(--surface);font:inherit;font-size:14px;outline:0;transition:border-color var(--t)}
+.tg-edit input:focus,.tg-edit textarea:focus,.tg-edit select:focus,.tg-foot input:focus{border-color:var(--accent)}
+.tg-edit textarea{min-height:76px;resize:vertical;line-height:1.5}
+.tg-edit select:disabled{opacity:.5}
+.tg-swatches{display:flex;flex-wrap:wrap;gap:7px}
+.tg-swatches button{width:26px;height:26px;padding:0;border:2px solid transparent;border-radius:8px;background:var(--c);cursor:pointer;transition:transform var(--t)}
+.tg-swatches button:hover{transform:scale(1.1)}
+.tg-swatches button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--paper) inset}
+.tg-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:7px}
+.tg-chip{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:3px 3px 3px 9px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:var(--surface);font-size:12px;font-weight:700}
+.tg-chip i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.tg-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg-chip button{flex:none;width:22px;height:22px;border:0;border-radius:6px;color:var(--muted);background:transparent;font-size:15px;line-height:1;cursor:pointer}
+.tg-chip button:hover{color:var(--white);background:#e11d1d}
+.tg-actions{display:flex;justify-content:flex-end;margin-top:4px}
+
+/* граф */
+.tg-mid canvas{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:grab;touch-action:none;outline:0}
+.tg-mid canvas:active{cursor:grabbing}
+.tg-mid canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-4px;border-radius:20px}
+.tg-hint{position:absolute;left:14px;right:14px;bottom:12px;margin:0;color:var(--muted);font-size:12px;line-height:1.4;pointer-events:none}
+.tg-toast{position:absolute;left:14px;bottom:44px;z-index:3;display:flex;align-items:center;gap:12px;max-width:calc(100% - 28px);padding:10px 12px 10px 14px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:var(--glass);box-shadow:0 10px 30px var(--navy-14);font-size:13px;font-weight:700;backdrop-filter:blur(10px)}
+.tg-toast[hidden]{display:none}
+.tg-toast button{flex:none;padding:5px 10px;border:1px solid var(--accent);border-radius:8px;color:var(--accent);background:transparent;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.tg-toast button:hover{color:var(--white);background:var(--accent)}
+
+/* план */
+.tg-step{margin-bottom:14px}
+.tg-step h3{display:flex;align-items:center;justify-content:space-between;margin:0 2px 6px;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.tg-step h3 em{padding:1px 7px;border-radius:6px;color:var(--muted);background:var(--paper-2);font-style:normal;letter-spacing:0}
+.tg-pi{display:flex;align-items:center;gap:9px;width:100%;margin-bottom:5px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:var(--paper);font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer;transition:border-color var(--t),background var(--t)}
+.tg-pi:hover{border-color:var(--muted)}
+.tg-pi.sel{border-color:var(--accent);background:var(--accent-soft)}
+.tg-pi i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.tg-pi-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.tg-pi-w{flex:none;color:var(--muted);font-size:12px;font-weight:800}
+.tg-pi-t{flex:none;padding:2px 8px;border-radius:6px;color:var(--accent);background:var(--accent-soft);font-size:12px;font-weight:800;white-space:nowrap}
+.tg-warn p{margin:0 2px 8px;color:#e11d1d;font-size:13px;line-height:1.5}
+.tg-foot{flex:none;padding:12px 14px 14px;border-top:1px solid var(--line)}
+.tg-foot label{display:block;margin-bottom:6px;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.04em}
+.tg-time{display:flex;align-items:center;gap:8px}
+.tg-time span{color:var(--muted);font-weight:800}
+.tg-sum{min-height:1.4em;margin:8px 0 0;color:var(--muted);font-size:12px}
+
+/* телефон и планшет: панели друг под другом */
+@media(max-width:1000px){
+.tg{display:flex;flex-direction:column;gap:14px;height:auto}
+.tg-split{display:none}
+.tg-left{height:min(520px,70svh)}
+.tg-mid{height:min(560px,72svh)}
+.tg-right{height:min(520px,70svh)}
+}
+@media(max-width:640px){.tg-hint{display:none}.tg-toast{bottom:14px}}
+@media(prefers-reduced-motion:reduce){.tg-split span,.tg-swatches button{transition:none}}
+
+/* единый стиль с остальными страницами */
+.topic-modes .tools-tab[aria-pressed=true]{color:var(--white);background:var(--accent)}
+.topic-modes{margin-bottom:20px}
+.tg-pane{border-radius:var(--r)}
+.tg-head{padding:12px 16px 12px 22px}
+.tg-btn{border-radius:999px}
+.tg-head .fn-add{min-height:40px;padding:0 16px}
+.tg-item,.tg-pi,.tg-edit input,.tg-edit textarea,.tg-edit select,.tg-foot input,.tg-toast{border-radius:14px}
+.tg-step h3,.tg-edit-head b{text-transform:none;letter-spacing:0;font-size:13px}
+.tg-dl{width:100%;margin-top:10px;min-height:48px;cursor:pointer;color:var(--white);background:var(--primary)}
+.tg-secs{margin-bottom:10px;padding:10px;border:1px solid var(--line);border-radius:14px}
+.tg-secs summary{cursor:pointer;color:var(--ink);font-size:14px;font-weight:800}
+.tg-sec{margin:12px 0}
+.tg-sec-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.tg-sec input{flex:1;min-width:0;padding:7px 10px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:var(--paper);font:inherit;font-size:14px}
+.tg-ib:disabled{opacity:.3;pointer-events:none}
+.tg-secs>.fn-add{width:100%}
+.tg.is-full{position:fixed;inset:0;z-index:100;height:100dvh;padding:16px;box-sizing:border-box;background:var(--paper)}
+.tg.no-l .tg-left,.tg.no-r .tg-right{visibility:hidden;border:0}
+@media(max-width:1000px){
+.tg.is-full{display:grid;gap:0;padding:16px 10px;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--pl) 22px minmax(0,1fr) 22px var(--pr)}
+.tg.is-full .tg-pane{height:auto;min-height:0}
+.tg.is-full .tg-split{display:flex;cursor:row-resize}
+.tg.is-full .tg-split span,.tg.is-full .tg-split:hover span,.tg.is-full .tg-split.on span{width:64px;height:4px}
+.tg.is-full .tg-right{overflow-y:auto}
+.tg.is-full .tg-plan{flex:1 0 120px}
+}
