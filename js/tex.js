@@ -141,7 +141,7 @@ window.TEX = (() => {
 
   /* Строка целиком: «выражение» или «левая часть = правая часть». */
   const line = text => {
-    const s = String(text);
+    const s = window.LX ? LX(text) : String(text);
     if (!s.trim()) return null;
     const eq = s.indexOf("=");
     try {

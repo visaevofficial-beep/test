@@ -198,16 +198,17 @@ html .header-button,html .hb-arrow,html:not([data-theme=dark]) .header-button,ht
 .graph-layout.is-full,.topics-section .graph-layout.is-full{display:block;padding:0;--gl-pad:16px;--gp:26px}
 .graph-layout.is-full .graph-stage{position:absolute;inset:var(--gl-pad);height:auto;min-height:0}
 .graph-layout.is-full .graph-panel,.topics-section .graph-layout.is-full .graph-panel{position:absolute;z-index:3;left:var(--gl-pad);right:var(--gl-pad);bottom:var(--gl-pad);height:var(--panel-h,46dvh);max-height:calc(100% - 2 * var(--gl-pad));overflow-y:auto;padding:var(--gp)}
-/* ручка внутри панели, всегда сверху; у верхнего края экрана --handle-drop опускает её ниже камеры и зоны жестов */
-.graph-layout.is-full .gl-handle{position:sticky;top:0;z-index:5;display:flex;flex:none;align-items:center;justify-content:center;box-sizing:border-box;height:calc(28px + var(--handle-drop,0px));margin:calc(-1 * var(--gp)) calc(-1 * var(--gp)) 0;padding-top:var(--handle-drop,0px);background:var(--surface);outline:0;cursor:row-resize;touch-action:none}
-.gl-handle span{width:52px;height:5px;border-radius:3px;background:var(--muted);opacity:.75;transition:opacity var(--t),background var(--t)}
-.gl-handle:hover span,.gl-handle:focus-visible span{background:var(--accent);opacity:1}
-/* свёрнутая панель: остаётся только ручка поверх изображения */
-.graph-layout.is-full.panel-hidden .graph-panel{padding:0;gap:0;overflow:hidden;border-color:transparent;background:transparent;box-shadow:none}
-.graph-layout.is-full.panel-hidden .graph-panel>:not(.gl-handle){display:none}
-.graph-layout.is-full.panel-hidden .gl-handle{margin:0;padding-top:0;height:28px;background:transparent}
-.graph-layout.is-full .calc-stage{padding-bottom:calc(var(--panel-h,46dvh) + 8px)}
-.graph-layout.is-full .graph-hint{bottom:calc(var(--panel-h,46dvh) + 12px)}
+/* ползунок как в графе тем: снаружи, в полосе 22px над панелью */
+.graph-layout.is-full .gl-handle{position:absolute;z-index:4;left:var(--gl-pad);right:var(--gl-pad);bottom:calc(var(--gl-pad) + var(--panel-h,46dvh));display:flex;align-items:center;justify-content:center;height:22px;outline:0;cursor:row-resize;touch-action:none}
+.gl-handle span{width:64px;height:4px;border-radius:2px;background:var(--line);transition:background var(--t)}
+.gl-handle:hover span,.gl-handle:focus-visible span,.gl-handle.on span{background:var(--accent)}
+/* панель на весь экран: ползунок внутри неё; --handle-drop опускает его ниже камеры и зоны жестов */
+.graph-layout.is-full.panel-max .gl-handle{top:calc(var(--gl-pad) + 1px);bottom:auto;left:calc(var(--gl-pad) + 1px);right:calc(var(--gl-pad) + 1px);height:calc(28px + var(--handle-drop,0px));padding-top:var(--handle-drop,0px);border-radius:var(--r) var(--r) 0 0;background:var(--surface)}
+.graph-layout.is-full.panel-max .graph-panel{padding-top:calc(28px + var(--handle-drop,0px))}
+/* скрытая панель: остаётся только ползунок поверх изображения */
+.graph-layout.is-full.panel-hidden .graph-panel{visibility:hidden}
+.graph-layout.is-full .calc-stage{padding-bottom:calc(var(--panel-h,46dvh) + 30px)}
+.graph-layout.is-full .graph-hint{bottom:calc(var(--panel-h,46dvh) + 34px)}
 }
 @media(max-width:640px){.graph-layout.is-full,.topics-section .graph-layout.is-full{--gl-pad:10px;--gp:22px}}
 
@@ -314,3 +315,26 @@ body.rd-dragging,body.rd-dragging *{cursor:grabbing!important;user-select:none;-
 #panel-geometry>.seg.seg{margin-left:0}
 @media(max-width:640px){.seg.seg .tools-tab{padding-inline:3px;font-size:13px}.seg.seg.tools-main .tools-tab{min-height:54px;font-size:18px}}
 @media(prefers-reduced-motion:reduce){.seg.seg::after{transition:none!important}}
+@media(max-width:640px){#panel-algebra>.seg.seg{grid-auto-columns:auto}#panel-algebra>.seg.seg .tools-tab{padding-inline:2px;font-size:11.5px}}
+/* копировать / вставить */
+.io{display:flex;align-items:center;gap:4px;min-width:0}.io>input{flex:1;min-width:0}.io-btn{display:grid;place-items:center;flex:none;width:28px;height:30px;padding:0;border:1px solid var(--line);border-radius:9px;color:var(--muted);background:var(--surface);cursor:pointer}.io-btn:hover{color:var(--ink)}.io-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}.io-btn.is-ok{color:var(--white);background:var(--accent)}.io-btn.is-bad{color:var(--white);background:#e11d1d}
+.g3-xyz .io{flex-wrap:wrap}.g3-xyz .io>input{flex-basis:100%}
+.calc-line.is-mx .io{grid-column:2;grid-row:1}
+.tools-section .graph-param{grid-template-columns:18px minmax(0,1fr) 138px}#subpanel-calculator .graph-param{grid-template-columns:18px minmax(0,1fr) 138px}
+/* тригонометрия и мат. анализ */
+.st-field{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:8px;font-size:14px;font-weight:800}.st-chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.st-chips .geo-solid{min-height:36px;padding:4px 0}
+.st-vals{display:grid;grid-template-columns:1fr 1fr;gap:8px}.st-vals div{padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}.st-vals dt{color:var(--muted);font-size:12px;font-weight:700}.st-vals dd{font-size:16px;font-weight:800;overflow-wrap:anywhere}
+.st-eq{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px}.st-out{font-size:14px;font-weight:700}.st-out:empty{display:none}.st-group{display:flex;flex-direction:column;gap:14px}
+.graph-panel>*{flex-shrink:0}
+.graph-param>.eq-tex{grid-column:1/-1}.graph-param>.eq-tex,.st-eq>.eq-tex,.st-field+.eq-tex{margin:0}.st-eq>.eq-tex{grid-column:1/-1}
+#an-int .katex-display{margin:0;padding:6px 0}#an-int{font-size:17px;overflow-x:auto;overflow-y:hidden}
+.st-deriv{width:100%;padding:10px 14px;border:1px solid var(--line);border-radius:14px;color:var(--formula);background:var(--formula-bg);font-weight:700;overflow-x:auto;cursor:pointer}.st-deriv .katex{color:var(--formula)}.st-deriv .katex-display{margin:0}.st-deriv[aria-pressed=true]{border:2px solid #a855f7}
+#q-vars input::placeholder{font-size:11px}
+/* клавиатура формул: на компьютере выезжает слева, на телефоне — на весь экран */
+.kb-open{grid-column:1/-1;width:100%;min-height:40px}.st-eq>.kb-open{grid-column:1/-1}
+.kb{position:fixed;z-index:200;top:0;bottom:0;left:0;width:400px;display:flex;flex-direction:column;gap:10px;padding:14px;overflow-y:auto;background:var(--surface);border-right:1px solid var(--line);box-shadow:0 0 40px rgba(0,0,0,.35);animation:kb-in .25s var(--ease)}.kb[hidden]{display:none}.kb>*{flex:none}.kb-head{display:flex;justify-content:flex-end}.kb-done{min-height:40px;padding:0 20px}.kb .eq-tex{margin:0}.kb-in{font-size:18px;min-height:48px}
+@keyframes kb-in{from{translate:-100% 0}}
+@media(max-width:1000px){.kb{width:100%;border:0;padding:calc(14px + env(safe-area-inset-top,0px)) 12px calc(14px + env(safe-area-inset-bottom,0px))}.kb .calc-key{min-height:38px}.kb .calc-key.is-num{min-height:44px}}
+.kb .calc-keys{gap:4px;grid-template-columns:repeat(6,minmax(0,1fr))}.kb .calc-keys+.calc-keys{grid-template-columns:repeat(10,minmax(0,1fr))}.kb .calc-keys:last-child{grid-template-columns:repeat(5,minmax(0,1fr))}
+.kb .calc-key{min-height:34px;border-radius:9px}.kb .calc-key.is-num{min-height:40px}.kb{gap:8px}
+@media(max-width:1000px){.kb .calc-key{min-height:34px}.kb .calc-key.is-num{min-height:40px}}
