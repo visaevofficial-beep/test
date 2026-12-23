@@ -61,10 +61,12 @@ window.REORDER = (() => {
       ghost = node.cloneNode(true); ghost.classList.add("rd-ghost");
       const cs = getComputedStyle(node);
       ghost.style.cssText = "left:" + rect.left + "px;top:" + rect.top + "px;width:" + rect.width + "px;height:" + rect.height + "px";
-      wrap = document.createElement("div"); wrap.className = list.className; wrap.style.display = "contents";   // стили строк списка действуют и на «призрак»
+      wrap = document.createElement("div"); wrap.className = list.className; wrap.id = list.id; wrap.style.display = "contents";   // стили строк списка действуют и на «призрак»
       ghost.style.font = cs.font; ghost.style.color = cs.color;
       node.style.height = rect.height + "px"; node.classList.add("is-ph"); list.classList.add("is-sorting");
       wrap.append(ghost); (document.fullscreenElement || document.webkitFullscreenElement || document.body).append(wrap);
+      const src = node.querySelectorAll("math-field");   // копия math-field пустая: переносим формулы
+      ghost.querySelectorAll("math-field").forEach((m, i) => m.setValue(src[i].value, { silenceNotifications: true }));
       document.body.classList.add("rd-dragging");
     };
     const move = ev => {
@@ -122,7 +124,7 @@ window.REORDER = (() => {
       const prev = item.previousElementSibling, next = item.nextElementSibling;
       e.preventDefault();
       if (e.key === "ArrowUp" && prev) list.insertBefore(item, prev);
-      else if (e.key === "ArrowDown" && next) list.insertBefore(next, item);
+      else if (e.key === "ArrowDown" && next?.matches(itemSel)) list.insertBefore(next, item);
       else return;
       g.focus();
       onChange();

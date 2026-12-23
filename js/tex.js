@@ -4,8 +4,6 @@
 
    TEX.line(текст)           → строка LaTeX или null, если выражение разобрать нельзя (поддерживает неполный ввод)
    TEX.result(элемент, "= 14") показывает результат формулой
-   TEX.bind(input, box, row) живое отображение формулы из поля input в box (класс has-tex у row)
-   TEX.watch(input, box)     то же, но box просто показывается/скрывается
    Рисует библиотека KaTeX (js/vendor/katex). */
 window.TEX = (() => {
   const core = MC.make();                       // тот же разбор выражений, что и для вычислений
@@ -191,34 +189,5 @@ window.TEX = (() => {
     if (!render(vis, "\\displaystyle " + tex, true)) return;
     el.textContent = ""; el.append(sr, vis);
   };
-  const bind = (input, box, row) => {
-    let last = null;
-    const upd = () => {
-      const v = input.value;
-      if (v === last) return;
-      last = v;
-      const l = line(v);
-      if (l !== null && render(box, l)) row && row.classList.add("has-tex");
-      else { box.textContent = ""; row && row.classList.remove("has-tex"); }
-    };
-    box.addEventListener("click", () => { input.focus(); const n = input.value.length; input.setSelectionRange(n, n); });
-    input.addEventListener("input", upd);
-    upd();
-    return upd;
-  };
-  const watch = (input, box) => {
-    let last = null;
-    const upd = () => {
-      if (input.value === last) return;
-      last = input.value;
-      const l = line(last);
-      box.hidden = !(l !== null && render(box, l));
-      if (box.hidden) box.textContent = "";
-    };
-    ["input", "change", "keyup", "focus"].forEach(t => input.addEventListener(t, upd));
-    upd();
-    return upd;
-  };
-
-  return { line, result, resultTex, render, bind, watch };
+  return { line, result, resultTex, render };
 })();
