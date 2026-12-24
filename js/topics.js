@@ -634,27 +634,6 @@ const tpls = [...document.querySelectorAll("[data-tpl]")];
 function markTpl() { tpls.forEach(b => b.setAttribute("aria-pressed", String(!S.dirty && b.dataset.tpl === S.tpl))); }
 tpls.forEach(b => b.addEventListener("click", () => loadTemplate(b.dataset.tpl)));
 
-/* ───────────── скачать план (PDF в фирменном оформлении) ───────────── */
-const esc = v => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-$("tg-dl").addEventListener("click", async e => {
-  const b = e.currentTarget, label = b.textContent;
-  if (!S.topics.length) return msg("В плане пока нет тем");
-  b.disabled = true; b.textContent = "Готовим PDF…";
-  try {
-    if (!window.fqPdf) await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "../js/pdf.js"; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
-    const { steps, rest } = kahn(), T = parseFloat(String(S.total).replace(",", ".")), sum = S.topics.reduce((a, t) => a + t.w, 0), blocks = [];
-    let n = 0;
-    (rest.length ? [...steps, rest] : steps).forEach((st, k) => {
-      blocks.push({ k: "part", h: k < steps.length ? "Шаг " + (k + 1) : "Темы с циклом в связях" });
-      st.forEach(t => blocks.push({ k: "task", n: ++n, h: "<p><b>" + esc(t.name || "Без названия") + "</b></p><p>" + esc(secOf(t.c).name) + (T > 0 ? ", " + fmtTime(t.w * T / sum) : "") + "</p>" + (t.desc ? "<p>" + esc(t.desc) + "</p>" : "") }));
-    });
-    const file = await window.fqPdf({ title: "План подготовки", cover: { eb: "Математика", t: "План подготовки", s: "Тем: " + S.topics.length + ", шагов: " + steps.length, v: T > 0 ? "Всего " + fmtTime(T) : "", who: "" }, blocks });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = "plan.pdf"; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  } catch (err) { msg("Не удалось создать PDF"); }
-  b.disabled = false; b.textContent = label;
-});
-
 /* ───────────── файл плана: сохранить и открыть ───────────── */
 const FORMAT = "bm-topic-plan";
 $("tg-save").addEventListener("click", () => {

@@ -93,7 +93,6 @@ body.tg-dragging,body.tg-dragging *{cursor:grabbing!important;user-select:none;-
 .tg-head .fn-add{min-height:40px;padding:0 16px}
 .tg-item,.tg-pi,.tg-edit input,.tg-edit textarea,.tg-edit select,.tg-foot input,.tg-toast{border-radius:14px}
 .tg-step h3,.tg-edit-head b{text-transform:none;letter-spacing:0;font-size:13px}
-.tg-dl{width:100%;margin-top:10px;min-height:48px;cursor:pointer;color:var(--white);background:var(--primary)}
 .tg-secs{margin-bottom:10px;padding:10px;border:1px solid var(--line);border-radius:14px}
 .tg-secs summary{cursor:pointer;color:var(--ink);font-size:14px;font-weight:800}
 .tg-sec{margin:12px 0}
@@ -142,3 +141,6 @@ body.tg-dragging,body.tg-dragging *{cursor:grabbing!important;user-select:none;-
 .tg.is-full .graph-tools.tg-history{top:calc(var(--pl) + 94px)}
 .tg.is-full .tg-toast{bottom:calc(var(--pr) + 46px)}
 .tg.is-full .tg-hint{bottom:calc(var(--pr) + 46px)}}
+
+.tg .tg-mid .graph-tools{flex-wrap:wrap;justify-content:flex-end}
+#tg-undo,#tg-redo{display:flex;align-items:center;justify-content:center;padding:0}

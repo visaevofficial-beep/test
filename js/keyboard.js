@@ -62,7 +62,7 @@ const own = () => target && target._angle;
 const result = () => { const r = target?.closest(".calc-line")?.querySelector(".calc-res"); out.innerHTML = r ? r.innerHTML : ""; out.hidden = !r || !r.innerHTML; };
 const build = () => {
   pad = document.createElement("div"); pad.className = "kb"; pad.hidden = true; pad.setAttribute("role", "dialog"); pad.setAttribute("aria-label", "Клавиатура формул");
-  pad.innerHTML = '<div class="kb-top"><div class="kb-head"><button type="button" class="io-btn kb-copy" aria-label="Копировать">' + ICON("M9 9h11v11H9zM5 15V4h11") + '</button><button type="button" class="io-btn kb-paste" aria-label="Вставить">' + ICON("M9 5H6v16h12V5h-3M9 3h6v4H9z") + '</button><button type="button" class="io-btn kb-clear" aria-label="Очистить поле">' + ICON("M20 5H9l-6 7 6 7h11zM17 9l-6 6M11 9l6 6") + '</button><button type="button" class="io-btn kb-done" aria-label="Скрыть клавиатуру">' + ICON("M5 8l7 7 7-7") + '</button></div></div><div class="kb-res" aria-live="polite"></div><div class="calc-keys kb-arrows"></div><div class="calc-keys kb-num"></div><div class="calc-keys kb-fn"></div><button type="button" class="fn-add kb-enter">Добавить</button><div class="calc-keys kb-mx"></div>';
+  pad.innerHTML = '<div class="kb-top"><div class="kb-head"><button type="button" class="io-btn kb-copy" aria-label="Копировать">' + ICON("M9 9h11v11H9zM5 15V4h11") + '</button><button type="button" class="io-btn kb-paste" aria-label="Вставить">' + ICON("M9 5H6v16h12V5h-3M9 3h6v4H9z") + '</button><button type="button" class="io-btn kb-clear" aria-label="Очистить поле">' + ICON("M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6") + '</button><button type="button" class="io-btn kb-done" aria-label="Скрыть клавиатуру">' + ICON("M5 8l7 7 7-7") + '</button></div></div><div class="kb-res" aria-live="polite"></div><div class="calc-keys kb-arrows"></div><div class="calc-keys kb-num"></div><div class="calc-keys kb-fn"></div><button type="button" class="fn-add kb-enter">Добавить</button><div class="calc-keys kb-mx"></div>';
   field = MF.create(); pad.querySelector(".kb-top").append(field);
   pad.querySelector(".kb-copy").addEventListener("click", () => navigator.clipboard?.writeText(target.value));
   pad.querySelector(".kb-paste").addEventListener("click", async () => { const s = await navigator.clipboard?.readText(); if (s) act.put(s); }); out = pad.querySelector(".kb-res"); enter = pad.querySelector(".kb-enter");
@@ -93,44 +93,75 @@ const fit = () => {
   l.style.setProperty("--kw", Math.round(Math.max(MIN, Math.min(width, l.clientWidth - 340))) + "px");
 };
 const resize = w => { width = Math.max(MIN, Math.min(w, split.parentElement.clientWidth - 340)); fit(); try { localStorage.setItem("kb-width", Math.round(width)); } catch (e) {} };
-const splitter = () => {
-  split = document.createElement("div");
-  split.className = "gl-split kb-split"; split.tabIndex = 0; split.append(document.createElement("span"));
-  split.setAttribute("role", "separator"); split.setAttribute("aria-orientation", "vertical"); split.setAttribute("aria-label", "Ширина клавиатуры");
-  split.addEventListener("pointerdown", e => { if (e.button) return; e.preventDefault(); split.setPointerCapture(e.pointerId); split.classList.add("on"); });
-  split.addEventListener("pointermove", e => {
-    if (!split.classList.contains("on")) return;
-    const w = e.clientX - pad.getBoundingClientRect().left - 7;
-    if (w < MIN / 2) { split.classList.remove("on"); close(); } else resize(w);
+/* у каждого окна свой край: после скрытия клавиатуры он остаётся слева, за него её можно вытянуть обратно */
+const splitter = l => {
+  const s = document.createElement("div");
+  let drag = false, moved = false;
+  s.className = "gl-split kb-split"; s.tabIndex = 0; s.append(document.createElement("span"));
+  s.setAttribute("role", "separator"); s.setAttribute("aria-orientation", "vertical"); s.setAttribute("aria-label", "Ширина клавиатуры");
+  const closed = () => s.classList.contains("is-closed");
+  const show = () => open(s.last?.isConnected ? s.last : l.querySelector("input[data-field]"));
+  s.addEventListener("pointerdown", e => { if (e.button) return; e.preventDefault(); s.setPointerCapture(e.pointerId); drag = true; moved = false; s.classList.add("on"); });
+  s.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const w = e.clientX - l.getBoundingClientRect().left - (parseFloat(getComputedStyle(l).getPropertyValue("--off")) || 10) - 7;
+    if (w < MIN / 2) { if (!closed()) { close(); moved = true; } return; }
+    if (closed()) show();
+    moved = true; resize(w);
   });
-  ["pointerup", "pointercancel"].forEach(n => split.addEventListener(n, () => split.classList.remove("on")));
-  split.addEventListener("dblclick", () => resize(DEF));
-  split.addEventListener("keydown", e => { const d = { ArrowLeft: -16, ArrowRight: 16 }[e.key]; if (d) { e.preventDefault(); resize(pad.offsetWidth + d); } });
-  addEventListener("resize", fit);
+  ["pointerup", "pointercancel"].forEach(n => s.addEventListener(n, e => { if (drag && !moved && closed() && e.type === "pointerup") show(); drag = false; s.classList.remove("on"); }));
+  s.addEventListener("dblclick", () => { if (!closed()) resize(DEF); });
+  s.addEventListener("keydown", e => {
+    if (closed()) { if (e.key === "Enter" || e.key === "ArrowRight") { e.preventDefault(); show(); } return; }
+    const d = { ArrowLeft: -16, ArrowRight: 16 }[e.key]; if (!d) return;
+    e.preventDefault();
+    if (d < 0 && pad.offsetWidth <= MIN + 1) close(); else resize(pad.offsetWidth + d);
+  });
+  l.append(s);
+  return s;
 };
+addEventListener("resize", () => fit());
 const matrixKeys = () => {
   mxBox.textContent = "";
-  const names = [...document.querySelectorAll("#mx-names .calc-key")].map(b => b.dataset.key);
-  MC.keys(mxBox, [["det", "\\det()", [5, 5]], ["inv", "inv()", [4, 4]], ["ref", "ref()", [4, 4]], ["rref", "rref()", [5, 5]], ["ᵀ", "^{T}"], ...names.map(n => [n, n])], "is-fn", act);
-  };
-const leave = () => pad.parentElement?.classList.remove("kb-on");
-const close = () => { if (!pad || pad.hidden) return; pad.hidden = true; split.hidden = true; leave(); target?._mf?.classList.remove("kb-target"); target && target.dispatchEvent(new Event("change", { bubbles: true })); target = null; };
-const open = el => {
-  if (el === target && pad && !pad.hidden) { if (phone.matches) field.focus(); else if (document.activeElement !== el._mf) el._mf?.focus(); return; }
+  const names = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
+  MC.keys(mxBox, [["det", "\\det()", [5, 5]], ["inv", "inv()", [4, 4]], ["ref", "ref()", [4, 4]], ["rref", "rref()", [5, 5]], ["ᵀ", "^{T}"]], "is-fn", act);
+  const box = document.createElement("div"), b = document.createElement("button");
+  box.className = "calc-keys"; MC.keys(box, names.map(n => [n, n]), "is-fn", { ...act, put: s => { box.hidePopover(); act.put(s); } });
+  b.type = "button"; b.className = "calc-key is-fn"; window.katex ? katex.render("A,\\,B,\\,C", b) : (b.textContent = "A, B, C"); b.setAttribute("aria-label", "Выбрать матрицу");
+  ["mousedown", "pointerdown"].forEach(n => b.addEventListener(n, e => e.preventDefault()));
+  KEYPAD.popup(b, box, "Матрицы");
+  mxBox.append(b, box);
+};
+const leave = () => { pad.parentElement?.classList.remove("kb-on"); if (split) { split.classList.add("is-closed"); split.last = target; } };
+const close = () => { if (!pad || pad.hidden) return; pad.hidden = true; leave(); target?._mf?.classList.remove("kb-target"); target && target.dispatchEvent(new Event("change", { bubbles: true })); target = null; };
+const open = (el, quiet) => {
+  if (el === target && pad && !pad.hidden) { if (quiet) return; if (phone.matches) field.focus(); else if (document.activeElement !== el._mf) el._mf?.focus(); return; }
   const layout = el.closest(".graph-layout") || document.body;
-  if (!pad) { build(); splitter(); }
+  if (!pad) build();
   leave(); target?._mf?.classList.remove("kb-target"); target = el; el._mf?.classList.add("kb-target");
-  if (pad.parentElement !== layout) layout.append(pad, split);
-  split.hidden = layout === document.body; fit();
+  if (pad.parentElement !== layout) layout.append(pad);
+  split = layout === document.body ? null : (layout.kbSplit ||= splitter(layout));
+  split?.classList.remove("is-closed"); fit();
   layout.classList.add("kb-on"); pad.classList.toggle("kb-float", layout === document.body);
   const calc = !!el.closest("#subpanel-calculator");
   mxBox.hidden = !calc; if (calc) matrixKeys();
-  const extra = document.getElementById("calc-extra");
-  if (extra) { if (calc) { pad.append(extra); extra.onclick = () => setTimeout(matrixKeys); } extra.hidden = !calc; }
   enter.hidden = !el._enter;
   rd.rd.disabled = !own() && !el.closest("#subpanel-graphs,#subpanel-calculator"); rd.face();
-  pad.hidden = false; MF.setup(field); MF.load(field, el.value); result(); (phone.matches || !el._mf ? field : el._mf).focus();
+  pad.hidden = false; MF.setup(field); MF.load(field, el.value); result(); if (!quiet) (phone.matches || !el._mf ? field : el._mf).focus();
 };
+/* при открытии окна калькулятора, мат. анализа или тригонометрии клавиатура появляется сразу */
+const PANELS = ["#subpanel-calculator", "#subpanel-graphs", "#subpanel-trigonometry"];
+const auto = () => { if (phone.matches) return; const el = PANELS.map(s => document.querySelector(s)).find(p => p && !p.hidden)?.querySelector("input[data-field]"); if (el) open(el, true); };
+addEventListener("load", () => {
+  PANELS.forEach(s => {
+    const p = document.querySelector(s), stage = p?.querySelector(".graph-stage"); if (!stage) return;
+    const h = document.createElement("button"); h.type = "button"; h.className = "kb-call"; h.setAttribute("aria-label", "Открыть клавиатуру"); h.innerHTML = ICON("M5 15l7-7 7 7");
+    h.addEventListener("click", e => { e.stopPropagation(); const el = p.querySelector("input[data-field]"); if (el) open(el); });
+    stage.append(h);
+  });
+  auto();
+  PANELS.forEach(s => { const p = document.querySelector(s); if (p) new MutationObserver(auto).observe(p, { attributes: true, attributeFilter: ["hidden"] }); });
+});
 document.addEventListener("click", e => {
   if (!e.target.closest) return;
   const line = !e.target.closest("button") && e.target.closest(".calc-line");
@@ -138,5 +169,5 @@ document.addEventListener("click", e => {
   else if (e.target.matches("#q-vars input[type=text]")) open(e.target);
 });
 
-window.KB_OPEN = open;
+window.KB_OPEN = open; window.KB_CLOSE = close;
 })();

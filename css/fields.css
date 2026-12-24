@@ -25,42 +25,63 @@ input[data-field]{display:none!important}
 .kb-head .io{display:contents}
 .kb .kb-head .io-btn{order:1}
 .kb .kb-head .kb-done{order:2;margin-left:auto}
-.kb .kb-head .kb-clear{order:3}
+.kb .kb-head .kb-clear{order:1}
 .kb .kb-head .kb-in{order:4;flex:1 0 100%;width:100%}
 .kb .calc-keys{display:grid;gap:6px;grid-template-columns:repeat(6,minmax(0,1fr))}
 .kb .kb-arrows{grid-template-columns:repeat(4,1fr)}
 .kb .kb-num{grid-template-columns:repeat(5,1fr)}
 .kb .kp-sub{grid-column:1/-1}
-.kb .calc-keys[hidden],.kb #calc-extra[hidden]{display:none!important}
-#calc-extra{display:flex;flex-direction:column;gap:10px}
-#subpanel-calculator .graph-stage{grid-column:1/-1}
-#subpanel-calculator .graph-layout{grid-template-columns:minmax(0,1fr)}
+.kb .calc-keys[hidden],.kb #calc-extra{display:flex;flex-direction:column;gap:10px}
 #calc-lines .calc-line *,.fn-row>*{opacity:1!important;visibility:visible}
 .fn-row>#an-box{flex:0 0 100%;grid-column:1/-1;min-width:0}
 #an-box[hidden],#an-box [hidden]{display:none!important}
 .graph-param .io{display:flex!important;gap:4px;min-width:0}
 #calc-extra[hidden]{display:none!important}
-.tools-section .graph-layout #subpanel-calculator .calc-lines,.tools-section #subpanel-calculator .graph-layout .calc-stage .calc-lines{right:var(--off,10px)}
 .kb math-field.kb-in{display:block;width:100%;min-height:64px;margin-top:6px;padding:8px 12px;font-size:1.35rem;background:var(--card);color:var(--ink);border:1px solid var(--accent);border-radius:12px;--caret-color:var(--accent);--contains-highlight-background-color:transparent}
 math-field::part(virtual-keyboard-toggle),math-field::part(menu-toggle){display:none}
 math-field.field{display:block;cursor:text;font-size:1.15rem;--caret-color:var(--accent);--contains-highlight-background-color:transparent}
 math-field.field:focus-within{outline:2px solid var(--accent);outline-offset:-2px;border-radius:10px}
 math-field.field.is-bad{border-color:#ef4444}
-#subpanel-calculator .gl-split:not(.kb-split){display:none!important}
 .kb-split{display:none}
 @media(min-width:1001px){
 .kb math-field.kb-in{display:none}
 .graph-layout .kb{width:min(var(--kw,360px),calc(100% - 20px))}
 .tools-section .graph-layout.kb-on .gl-split.kb-split:not([hidden]){display:flex;z-index:11;right:auto;left:calc(var(--off) + var(--kw,360px))}
+.graph-layout .kb .kb-res,.graph-layout .kb:not(.kb-float) .kb-top{display:none!important}
+.tools-section .graph-layout .gl-split.kb-split.is-closed{display:flex;z-index:4;right:auto;left:var(--off)}
+.tools-section .graph-layout .calc-stage .calc-lines{left:calc(var(--off) + 14px)}
 .tools-section .graph-layout.kb-on .calc-stage .calc-lines{left:calc(var(--off) + var(--kw,360px) + 14px)}
 }
 .tools-section .tools-sub.tools-all{width:100%;margin:0 0 20px;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 @media(max-width:700px){.tools-section .tools-sub.tools-all{grid-auto-columns:max-content;overflow-x:auto}}
 .st-vals .katex,.graph-param label .katex{font-size:1.15em}
-#g-list .fn-row .io{display:flex;grid-column:1/-1}
-#subpanel-calculator .graph-layout .graph-tools{right:14px}
+#g-list .fn-row>.io{display:flex;grid-column:1/-1}
 #calc-lines .calc-line.is-ph *,#g-list .fn-row.is-ph *{visibility:hidden!important}
 #calc-lines .calc-line{padding-left:16px;padding-right:8px}
 #calc-lines .calc-line .field{border:1px solid var(--line);background:var(--card)}
 #calc-lines .calc-line .field.kb-target,.field.kb-target{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:-2px}
 #calc-new{display:block;margin:10px 16px;min-height:42px}
+.kb .calc-keys.kp-sub:not(:popover-open){display:none!important}
+.kb .calc-keys.kp-sub{position:fixed;inset:0;margin:auto;width:min(360px,calc(100% - 24px));height:fit-content;max-height:80dvh;overflow:auto;padding:14px;border:1px solid var(--line);border-radius:20px;color:var(--ink);background:var(--surface)}
+.kp-sub::backdrop{background:rgba(0,0,0,.45)}
+.kb .kp-close{grid-column:1/-1;order:-1;justify-self:end;width:36px;height:36px;border:1px solid var(--line);border-radius:50%;color:inherit;background:none;font-size:20px;cursor:pointer}
+.mx-name,input.mx-name{font-family:KaTeX_Math,serif;font-style:italic}
+.kb-call{display:none}
+@media(max-width:1000px){
+.kb-call,.kb .kb-head .kb-done{display:grid;place-items:center;width:56px;height:40px;padding:0;border:1px solid var(--line);border-radius:999px;color:var(--ink);background:var(--surface);cursor:pointer}
+.kb-call{position:absolute;z-index:2;bottom:6px;left:50%;translate:-50% 0}
+.kb .kb-head .kb-done{order:-1;flex:0 0 56px;margin:0 calc(50% - 28px) 4px}
+.kb-call .ico,.kb-done .ico{width:24px;height:24px}
+.graph-layout.is-full .kb-call{bottom:calc(var(--panel-h,46dvh) + 30px)}
+.calc-stage .calc-lines{padding-bottom:48px}
+}
+#mx-names{display:none!important}
+/* параметр: буква, поле и кнопки в одном ряду, ползунок под ними */
+.graph-param.graph-param{grid-template-columns:auto minmax(0,1fr)!important;gap:8px 10px}
+.graph-param.graph-param>label{grid-area:1/1!important;min-width:18px}
+.graph-param.graph-param>:is(.io,input:not([type=range]),math-field,output){grid-area:1/2!important;width:100%;min-width:0}
+.graph-param.graph-param>input[type=range]{grid-area:2/1/3/3!important;width:100%}
+.graph-param .io>math-field{flex:1;min-width:0}
+#calc-extra,#calc-extra>*{width:100%;min-width:0;align-self:stretch}
+/* поле ввода клавиатуры на телефоне не меняет высоту, поэтому кнопки не прыгают */
+@media(max-width:1000px){.kb math-field.kb-in{height:76px;min-height:76px;max-height:76px;overflow:auto}}

@@ -11,12 +11,12 @@ document.querySelectorAll("#tools .graph-param label").forEach(l => tex(l, l.tex
 
 /* ── копировать / вставить ── */
 const SKIP = ".mx-grid input,.mx-size input,.mx-name";
-const ICONS = { copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/>', paste: '<path d="M9 5H6v16h12V5h-3M9 3h6v4H9z"/>' };
+const ICONS = { copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/>', paste: '<path d="M9 5H6v16h12V5h-3M9 3h6v4H9z"/>', clear: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>' };
 const addIO = input => {
   if (input.closest(".io") || input.matches(SKIP)) return;
   const w = document.createElement("span"), focused = document.activeElement === input;
   w.className = "io"; input.before(w); w.append(input);
-  for (const [k, label] of [["copy", "Копировать"], ["paste", "Вставить"]]) {
+  for (const [k, label] of [["copy", "Копировать"], ["paste", "Вставить"], ["clear", "Очистить поле"]]) {
     const b = document.createElement("button");
     b.type = "button"; b.className = "io-btn"; b.title = label; b.setAttribute("aria-label", label);
     b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
@@ -26,7 +26,7 @@ const addIO = input => {
       try {
         if (k === "copy") await navigator.clipboard.writeText(input.value);
         else {
-          input.value = (await navigator.clipboard.readText()).trim();
+          input.value = k === "clear" ? "" : (await navigator.clipboard.readText()).trim();
           input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new Event("change", { bubbles: true }));
         }
       } catch (e) { ok = false; }
@@ -118,11 +118,13 @@ tr.c.addEventListener("pointerdown", e => { turning = true; tr.c.setPointerCaptu
 tr.c.addEventListener("pointermove", e => turning && turn(e));
 ["pointerup", "pointercancel"].forEach(n => tr.c.addEventListener(n, () => turning = false));
 tr.c.addEventListener("keydown", e => { const d = { ArrowLeft: 1, ArrowUp: 1, ArrowRight: -1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); trig(t + d * PI / 12); } });
-document.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => trig(t + +b.dataset.add * PI)));
+document.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => trig(t + +b.dataset.add * (deg ? PI / 2 : PI))));
 document.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => trig(+b.dataset.t * PI / 12)));
 document.querySelectorAll("[data-u]").forEach(b => b.addEventListener("click", () => {
   deg = b.dataset.u === "deg";
   document.querySelectorAll("[data-u]").forEach(x => { x.classList.toggle("is-active", x === b); x.setAttribute("aria-pressed", x === b); });
+  document.querySelectorAll("[data-add]").forEach(x => { const s = +x.dataset.add < 0 ? "-" : "+"; x.dataset.tex = s + (deg ? "180^\\circ" : "2\\pi"); x.textContent = s + (deg ? "180°" : "2π"); if (window.katex) katex.render(x.dataset.tex, x); });
+  document.querySelectorAll("[data-t]").forEach(x => { x.dataset.rad ||= x.dataset.tex; x.rad ||= x.textContent; const d = +x.dataset.t * 15; x.dataset.tex = deg ? d + "^\\circ" : x.dataset.rad; x.textContent = deg ? d + "°" : x.rad; if (window.katex) katex.render(x.dataset.tex, x); });
   trig(t);
 }));
  

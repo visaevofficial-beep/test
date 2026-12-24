@@ -25,15 +25,15 @@
 <link rel="preload" href="../fonts/font2.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/font1.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/tokens.css?v=c5fa002a">
-<link rel="stylesheet" href="../css/main.css?v=8905ffa7">
-<link rel="stylesheet" href="../vendor/katex/katex.min.css?v=87c9b88b"><link rel="stylesheet" href="../css/fields.css?v=ef87f8b6">
+<link rel="stylesheet" href="../css/main.css?v=16743378">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css?v=87c9b88b"><link rel="stylesheet" href="../css/fields.css?v=64b19f1e">
 <link rel="icon" type="image/svg+xml" href="../images/icon.svg">
 </head>
 <body id="top" class="subpage">
 <header class="header"><div class="container header-inner">
 <a aria-label="BekkhanMath.ru — главная страница" class="logo" href="../#home"><img src="../images/logo.svg?v=e76cad70" alt="" width="577" height="166"></a>
 <nav aria-label="Основная навигация" class="navigation" id="site-navigation">
-<a href="../">Главная</a><a href="../tools/" aria-current="page">Инструменты</a><a href="../materials/">Материалы</a>
+<a href="../">Главная</a><a href="../tools/" aria-current="page">Инструменты</a><a href="../materials/">Планирование</a>
 <div class="nav-foot"><button class="theme-toggle nav-theme" type="button" aria-label="Включить ночной режим" aria-pressed="false"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></div>
 </nav>
 <div class="header-actions"><a class="header-button" href="../contacts/" aria-label="Контакты"><span class="hb-text">Контакты</span><span class="hb-arrow" aria-hidden="true">↗</span></a><button class="theme-toggle" type="button" aria-label="Включить ночной режим" aria-pressed="false"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></div>
@@ -79,11 +79,11 @@
 <div class="graph-layout" data-reveal>
 <div class="graph-stage calc-stage"><div class="calc-lines" id="calc-lines" role="list" aria-label="Выражения" data-reorder-label="Изменить порядок: перетащите или нажимайте ↑ ↓"></div>
 <div class="graph-tools"><button type="button" id="calc-clear" class="graph-tools-wide">Очистить</button><button type="button" class="full-btn" data-label-on="Открыть на весь экран" data-label-off="Выйти из полноэкранного режима" aria-label="Открыть на весь экран" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div></div>
-<div id="calc-extra" hidden><div id="calc-mxk" hidden></div>
+<div class="graph-panel"><div class="gl-handle" role="separator" aria-orientation="horizontal" aria-label="Изменить размер панели" tabindex="0" aria-valuemin="0" aria-valuemax="100"><span></span></div><div id="calc-extra"><div id="calc-mxk" hidden></div>
 <div class="mx-panel" id="mx-panel"><span class="graph-panel-label">МАТРИЦЫ</span>
 <div class="calc-keys" id="mx-names"></div><div class="mx-list" id="mx-mats"></div>
 <button type="button" class="fn-add" id="mx-add">+ Добавить матрицу</button></div>
-<div class="graph-params" id="q-vars"></div><p class="graph-help" id="q-note" hidden></p></div>
+<div class="graph-params" id="q-vars"></div><p class="graph-help" id="q-note" hidden></p></div></div>
 </div></div>
 
 <div id="subpanel-trigonometry" role="tabpanel" aria-labelledby="sub-trigonometry" hidden>
@@ -137,5 +137,5 @@
 <div class="footer-column"><span class="footer-heading">Контакты</span><a href="mailto:bekkhanmath@gmail.com">bekkhanmath@gmail.com</a></div>
 <a aria-label="Вернуться наверх" class="back-to-top" href="#top">↑</a>
 </div></footer>
-<script defer src="../js/palette.js?v=8a0a644e"></script><script defer src="../js/app.js?v=45e65ff8"></script><script defer src="../js/core.js?v=fd569859"></script><script defer src="../js/exact.js?v=10c00bc0"></script><script defer src="../vendor/katex/katex.min.js?v=6d07aa75"></script><script defer src="../js/tex.js?v=4b35e501"></script><script defer src="../js/keypad.js?v=4d18a93f"></script><script defer src="../vendor/mathlive/mathlive.min.js?v=8760a432"></script><script defer src="../js/mathfield.js?v=63b3a19a"></script><script defer src="../js/keyboard.js?v=40e623a9"></script><script defer src="../js/reorder.js?v=f2ae559b"></script><script defer src="../js/fields.js?v=22866a23"></script><script defer src="../js/full.js?v=c4c0e48f"></script><script defer src="../js/history.js?v=72b95c66"></script><script defer src="../js/tools.js?v=de640d2c"></script><script defer src="../js/analysis.js?v=8d8b2573"></script><script defer src="../js/graph.js?v=22490e42"></script><script defer src="../js/matrix.js?v=cff6a148"></script><script defer src="../js/calc.js?v=f510b856"></script><script defer src="../js/geo.js?v=19a0b5d5"></script><script defer src="../js/plane.js?v=6edc5edd"></script><script defer src="../js/study.js?v=1570800b"></script>
+<script defer src="../js/palette.js?v=8a0a644e"></script><script defer src="../js/app.js?v=45e65ff8"></script><script defer src="../js/core.js?v=fd569859"></script><script defer src="../js/exact.js?v=10c00bc0"></script><script defer src="../vendor/katex/katex.min.js?v=6d07aa75"></script><script defer src="../js/tex.js?v=4b35e501"></script><script defer src="../js/keypad.js?v=3b4771e1"></script><script defer src="../vendor/mathlive/mathlive.min.js?v=8760a432"></script><script defer src="../js/mathfield.js?v=63b3a19a"></script><script defer src="../js/keyboard.js?v=a43bd37e"></script><script defer src="../js/reorder.js?v=f2ae559b"></script><script defer src="../js/fields.js?v=20171c26"></script><script defer src="../js/full.js?v=c4c0e48f"></script><script defer src="../js/history.js?v=72b95c66"></script><script defer src="../js/tools.js?v=de640d2c"></script><script defer src="../js/analysis.js?v=8d8b2573"></script><script defer src="../js/graph.js?v=22490e42"></script><script defer src="../js/matrix.js?v=cff6a148"></script><script defer src="../js/calc.js?v=f510b856"></script><script defer src="../js/geo.js?v=19a0b5d5"></script><script defer src="../js/plane.js?v=6edc5edd"></script><script defer src="../js/study.js?v=da4d9a82"></script>
 </body></html>

@@ -38,6 +38,7 @@
       else if (line && e.key === 'Backspace' && !input.value && row.parentElement.querySelectorAll('.calc-line').length > 1) { const to = row.previousElementSibling || row.nextElementSibling; key('Backspace'); go(to); }
       else if (line && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && !/frac|sum|int|prod|binom/.test(input.value)) go(e.key === 'ArrowUp' ? row.previousElementSibling : row.nextElementSibling);
       else if (e.key === 'Enter' && input._enter) input._enter();
+      else if (e.key === 'Escape') KB_CLOSE();
       else return;
       e.preventDefault(); e.stopPropagation();
     }, true);

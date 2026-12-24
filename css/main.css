@@ -216,3 +216,24 @@ body.rd-dragging,body.rd-dragging *{cursor:grabbing!important;user-select:none;-
 #calc-mxk .mx-toggle{grid-column:1/-1}
 @media(max-width:1000px){.kb{inset:0;width:auto;padding:14px}.kb-head{top:-14px}}
 @media(min-width:1001px){.graph-layout.kb-on .calc-stage .calc-lines{left:calc(var(--off) + var(--pr) + 8px)}}
+/* превью графа тем на главной */
+.material-card.tg-demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:24px}
+.tg-demo-info{padding:12px;font-size:clamp(18px,2.2vw,26px);font-weight:800}
+.tg-demo-info p{margin:0 0 20px}
+.tg-demo .sl-slide{display:grid;place-items:center;padding:28px 12px 12px}
+.tg-demo-svg{width:100%;height:100%;fill:var(--accent)}
+.tg-demo-svg text{fill:var(--ink);font-size:12px;font-weight:700;text-anchor:middle}
+.tg-demo-edge{stroke:var(--accent);stroke-width:2}
+.tg-demo-list{display:grid;gap:10px;width:min(100%,300px);margin:0;padding:0;list-style:none;font-weight:800}
+.tg-demo-list>*{padding:12px 16px;border:1px solid var(--line);border-radius:14px}
+@media(max-width:700px){.material-card.tg-demo{grid-template-columns:minmax(0,1fr)}}
+
+/* мобильная версия: верхние кнопки у правого края */
+@media(max-width:1000px){.graph-tools.graph-tools,.tg .tg-mid .graph-tools.graph-tools,.tools-section .graph-layout .graph-tools{left:14px!important;right:14px!important;flex-wrap:wrap;justify-content:flex-end;pointer-events:none}.graph-tools>*{pointer-events:auto}}
+/* мини-презентации инструментов на главной */
+.tool-demo{display:flex;flex-direction:column;gap:14px}
+.tool-demo .material-image{width:100%;flex:none;aspect-ratio:8/5;background:none;color:inherit;border:1px solid var(--line)}
+.tool-demo .sl-slide{display:grid;place-content:center;justify-items:center;gap:8px;padding:22px 12px 10px;font-weight:700;text-align:center}
+.tool-demo svg{width:100%;max-width:240px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.tool-demo>a{align-self:stretch;display:flex;justify-content:space-between;align-items:center;gap:12px;color:inherit;text-decoration:none}
+.tool-demo h3{margin:0}

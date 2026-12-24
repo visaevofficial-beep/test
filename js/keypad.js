@@ -67,18 +67,24 @@ const button = (cls, text, on) => {
   ["mousedown", "pointerdown"].forEach(n => b.addEventListener(n, e => e.preventDefault()));
   b.addEventListener("click", on); return b;
 };
+const popup = (b, box, title) => {
+  box.classList.add("kp-sub"); box.popover = "auto"; box.setAttribute("aria-label", title);
+  const x = button("kp-close", "×", () => box.hidePopover()); x.setAttribute("aria-label", "Закрыть"); box.append(x);
+  b.popoverTargetElement = box;
+};
 const mount = (host, act, angle = { get: () => deg, set: setDeg }) => {
   const subs = [];
   const menu = (label, list) => {
-    const box = document.createElement("div"); box.className = "calc-keys kp-sub"; box.hidden = true;
-    keys(box, list, "is-fn", { ...act, put: (s, p) => { act.put(s, p); box.hidden = true; } });
-    const b = button("calc-key is-fn", label, () => { const o = box.hidden; subs.forEach(x => x.hidden = true); box.hidden = !o; });
+    const box = document.createElement("div"); box.className = "calc-keys";
+    keys(box, list, "is-fn", { ...act, put: (s, p) => { box.hidePopover(); act.put(s, p); } });
+    const b = button("calc-key is-fn", label, () => {});
+    popup(b, box, label === "конст." ? "Константы" : "Переменные");
     window.katex && katex.render(label === "конст." ? "\\pi,\\,e" : "a,b,c", b);
     b.setAttribute("aria-label", label === "конст." ? "Константы" : "Переменные");
     subs.push(box); host.append(b);
   };
   menu("конст.", [t("π", "\\pi "), t("e", "e")]);
-  menu("перем.", [..."ybcdfghijklmopqrsuvwz"].map(c => t(c, c)));
+  menu("перем.", [..."abcdefghijklmnopqrstuvwxyz"].map(c => t(c, c)));
   keys(host, [..."xtan"].map(c => t(c, c)), "is-fn", act);
   host.append(...subs);
   keys(host, FNK, "is-fn", act);
@@ -89,5 +95,5 @@ const mount = (host, act, angle = { get: () => deg, set: setDeg }) => {
   return { rd, face };
 };
 Object.assign(MC, { FNK, NUMK, keys });
-window.KEYPAD = { deg: () => deg, mount, setDeg, NUMK, reset: el => { hist.delete(el); state(el).last = el.value; } };
+window.KEYPAD = { popup, deg: () => deg, mount, setDeg, NUMK, reset: el => { hist.delete(el); state(el).last = el.value; } };
 })();
