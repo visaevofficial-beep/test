@@ -14,16 +14,15 @@
 .sg-stage.playing,.sg-stage.playing canvas{cursor:none}
 .sg.is-full{position:fixed;inset:0;z-index:100;height:100dvh;padding:10px;background:var(--paper)}
 .sg.is-full .sg-stage{height:100%;min-height:0}
-.sg-pad,.sg .gl-handle{display:none}
+.sg-pad{display:none}
 @media(pointer:coarse){
 .sg{display:flex;flex-direction:column;height:min(86vh,760px);min-height:520px}
 .sg .sg-stage,.sg.is-full .sg-stage{flex:1;height:auto;min-height:0}
-.sg .gl-handle{display:flex;flex:none;align-items:center;justify-content:center;height:22px;outline:0;cursor:row-resize;touch-action:none}
-.sg-pad{display:flex;flex:none;height:var(--panel-h,50%);align-items:center;justify-content:space-between;padding:10px 24px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.sg-joy{position:relative;width:min(170px,50vw);height:min(170px,50vw);max-height:100%;aspect-ratio:1;border:2px solid var(--line);border-radius:50%;background:var(--glass);touch-action:none}
+.sg-pad{display:flex;flex:none;height:196px;margin-top:10px;align-items:center;justify-content:space-between;padding:0 20px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sg-joy{position:relative;flex:none;width:172px;height:172px;border:2px solid var(--line);border-radius:50%;background:var(--glass);touch-action:none}
 .sg-joy span{position:absolute;left:50%;top:50%;width:40%;height:40%;border-radius:50%;background:var(--accent);transform:translate(-50%,-50%);pointer-events:none}
-.sg-fires{display:flex;flex-direction:column;justify-content:center;gap:12px;height:100%}
-.sg-fires button{width:72px;height:72px;max-height:calc(50% - 6px);border:0;border-radius:999px;color:#fff;background:#e5484d;font-weight:800;font-size:30px;touch-action:none}
+.sg-fires{display:flex;flex:none;flex-direction:column;gap:12px}
+.sg-fires button{flex:none;width:76px;height:76px;padding:0;border:0;border-radius:50%;color:#fff;background:#e5484d;font-weight:800;font-size:30px;touch-action:none}
 .sg-fires [data-k=p]{background:#2f7cf6}
 .sg-fires button:active{filter:brightness(.8)}
 .sg-over{gap:8px;padding:12px}

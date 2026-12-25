@@ -6,7 +6,7 @@ const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick = a => a
 const NAMES = ["Натуральные числа", "Целые числа", "Рациональные числа", "Иррациональные числа", "Число π"];
 const GOAL = [8, 8, 8, 10], EVERY = [1.9, 1.1, 2.2, 1.2], CAP = [6, 9, 5, 10], PI = [1, 4, 1, 5, 9, 2, 6, 5, 3];
 const joy = {x: 0, y: 0};
-let hold, st = "menu", lvl = 0, keys = {}, target = null, ship, foes, shots, bits, rings, boss, bonus, lives, kills, cool, spawn, gift, inv, hole, t, last, W = 0, H = 0;
+let past = [], rec = 0, rew = 0, hold, st = "menu", lvl = 0, keys = {}, target = null, ship, foes, shots, bits, rings, boss, bonus, lives, kills, cool, spawn, gift, inv, hole, t, last, W = 0, H = 0;
 
 const soundBtn = $(".sg-sound"), buffers = {};
 let audio = null, muted = true;
@@ -32,7 +32,7 @@ soundBtn.onclick = () => {
   try { localStorage.setItem("sg-sound", muted ? "off" : "on"); } catch (e) {}
 };
 function reset(level) {
-  lvl = level; foes = []; shots = []; bits = []; rings = []; kills = t = inv = hole = 0; cool = {m: 0, p: 0}; hold = {m: 0, p: 0}; spawn = .5; gift = 6; lives = 3; bonus = target = null;
+  lvl = level; foes = []; shots = []; bits = []; rings = []; kills = t = inv = hole = 0; cool = {m: 0, p: 0}; hold = {m: 0, p: 0}; past = []; rec = 0; spawn = .5; gift = 6; lives = 3; bonus = target = null;
   ship = {x: W / 2, y: H * .8, r: 17};
   boss = lvl === 4 ? {ph: 1, x: W / 2, y: 90, q: 0, n: 0, time: 0, gun: 1, balls: [], turn: 0, size: 110, vx: 0, vy: 0} : null;
 }
@@ -59,19 +59,30 @@ function foe() {
     } while (f.d < 2 || gcd(f.n, f.d) > 1);
     f.n *= pick([1, -1]); f.t = "f"; f.vy = 60;
   }
-  if (lvl === 3) Object.assign(f, {t: "r", a: rnd(-5, 5), b: pick([-2, -1, 1, 2]), c: pick([2, 3, 5]), y: rnd(60, H / 2), vx: rnd(40, 80) * pick([1, -1]), vy: rnd(40, 80) * pick([1, -1])});
+  if (lvl === 3) {
+    const side = pick([1, -1]);
+    Object.assign(f, {t: "r", deg: pick([2, 2, 3, 3, 4, 5]), k: 1, m: rnd(2, 20), x: side > 0 ? -60 : W + 60, y: rnd(70, Math.max(71, H / 2)), vx: side * rnd(50, 80), vy: rnd(30, 60) * pick([1, -1])});
+    if (f.deg % 2) f.k = pick([1, -1]);
+    simplify(f);
+  }
   foes.push(f);
 }
 const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
-const valueOf = f => f.t === "n" ? f.n : f.t === "f" ? f.n / f.d : f.a + f.b * Math.sqrt(f.c);
+const valueOf = f => f.t === "n" ? f.n : f.t === "f" ? f.n / f.d : f.k * Math.sign(f.m) * Math.abs(f.m) ** (1 / f.deg);
 const sizeOf = f => Math.round(18 + Math.min(26, Math.sqrt(Math.abs(valueOf(f))) * 5));
 const num = n => (n < 0 ? "−" : "") + Math.abs(n);
 function label(f) {
   if (f.t === "n") return num(f.n);
   if (f.t === "f") return num(f.n) + "|" + num(f.d);
-  const root = (f.b < 0 ? "−" : "") + (Math.abs(f.b) > 1 ? Math.abs(f.b) : "") + "√" + f.c;
-  if (!f.a) return root;
-  return num(f.a) + (f.b < 0 ? "" : "+") + root;
+  return (f.k < 0 ? "−" : "") + (Math.abs(f.k) > 1 ? Math.abs(f.k) : "") + ({3: "³", 4: "⁴", 5: "⁵"}[f.deg] || "") + "√" + num(f.m);
+}
+// выносит множители из-под корня и понижает его степень
+function simplify(f) {
+  if (!f.m) { f.t = "n"; f.n = 0; return; }
+  if (f.m < 0) { f.m = -f.m; f.k = -f.k; }
+  for (let p = Math.round(f.m ** (1 / f.deg)); p > 1; p--) while (f.m % p ** f.deg === 0) { f.k *= p; f.m /= p ** f.deg; }
+  if (f.deg === 4 && Number.isInteger(Math.sqrt(f.m))) { f.deg = 2; f.m = Math.sqrt(f.m); simplify(f); }
+  if (f.m === 1) { f.t = "n"; f.n = f.k; }
 }
 function burst(x, y, k) { while (k--) { const a = Math.random() * 7, v = rnd(30, 220); bits.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1 + Math.random(), s: pick(["0", "0", "·", "×"])}); } }
 function hit(f, s) {
@@ -85,8 +96,8 @@ function hit(f, s) {
     if (!f.d) { st = "hole"; hole = 0; sfx("hole"); }
     return;
   }
-  f.a += step;
-  if (!f.a) burst(f.x, f.y, 5);
+  f.m += step; f.z = .7;
+  if (f.m < 0 && f.deg % 2 === 0) { st = "rewind"; rew = 0; sfx("hole"); }
 }
 function fire(k, fresh) {
   if (cool[k] > 0 || st !== "play") return;
@@ -107,10 +118,12 @@ function take() {
     [f.n, f.d] = [f.d, f.n];
     if (Math.abs(f.d) === 1) { f.n *= f.d; f.t = "n"; }
   });
-  if (k === "x²") foes.forEach(f => {
-    if (f.t === "n") f.n *= f.n;
-    else if (!f.a) { f.t = "n"; f.n = f.b * f.b * f.c; }
-    else [f.a, f.b] = [f.a * f.a + f.b * f.b * f.c, 2 * f.a * f.b];
+  if (k === "x²" || k === "x³") foes.forEach(f => {
+    const e = k === "x²" ? 2 : 3, o = {...f};
+    if (o.t === "n") o.n **= e;
+    else { o.k **= e; o.m **= e; simplify(o); }
+    // слишком большие результаты не применяются
+    if (Math.abs(o.t === "n" ? o.n : o.k) <= 99 && (o.t === "n" || o.m <= 999)) Object.assign(f, o);
   });
   if (k === "≈") { boss.ph = 4; boss.time = 15; boss.balls = []; boss.vx = 460; boss.vy = 390; }
 }
@@ -167,7 +180,13 @@ function bossStep(dt) {
   b.balls = b.balls.filter(o => !o.gone && o.x > -20 && o.x < W + 20 && o.y > -20 && o.y < H + 20);
   if (b.ph === 7 && b.time <= 0) { st = "end"; sfx("win"); show("The End", "π округлено, обнулено и рассыпалось.", "Сыграть заново"); }
 }
+const snap = () => ({t, kills, lives, spawn, gift, inv, ship: {...ship}, bonus: bonus && {...bonus}, foes: foes.map(f => ({...f})), shots: shots.map(s => ({...s}))});
+function restore(p) {
+  ({t, kills, lives, spawn, gift, inv} = p);
+  ship = {...p.ship}; bonus = p.bonus && {...p.bonus}; foes = p.foes.map(f => ({...f})); shots = p.shots.map(s => ({...s}));
+}
 function update(dt) {
+  if (lvl === 3 && (rec -= dt) <= 0) { rec = .05; past.push(snap()); while (past[0].t < t - 6) past.shift(); }
   t += dt; inv -= dt; cool.m -= dt; cool.p -= dt;
   const dx = (keys.r ? 1 : 0) - (keys.l ? 1 : 0) + joy.x, dy = (keys.d ? 1 : 0) - (keys.u ? 1 : 0) + joy.y;
   if (dx || dy) target = null;
@@ -176,7 +195,7 @@ function update(dt) {
   ship.y = Math.max(ship.r + 30, Math.min(H - ship.r, ship.y + dy * 300 * dt));
   for (const k of ["m", "p"]) { hold[k] = keys[k] ? hold[k] + dt : 0; if (keys[k]) fire(k); }
   if (!boss && (spawn -= dt) <= 0 && foes.length < CAP[lvl]) { foe(); spawn = EVERY[lvl]; }
-  if ((lvl === 2 || lvl === 3) && !bonus && (gift -= dt) <= 0) { drop(lvl === 2 ? "x⁻¹" : "x²"); gift = 8; }
+  if ((lvl === 2 || lvl === 3) && !bonus && (gift -= dt) <= 0) { drop(lvl === 2 ? "x⁻¹" : pick(["x²", "x³"])); gift = 8; }
   for (const s of shots) {
     s.y += s.vy * dt; s.gone = s.y < -20 || s.y > H + 20;
     for (const f of foes) {
@@ -185,9 +204,7 @@ function update(dt) {
       const wide = frac ? textWidth(num(f.d), z) / 2 + 4 : Math.max(18, full / 2 + 3);
       const cy = frac ? f.y + z * .7 : f.y, high = frac ? z * .6 : z * .7 + 6;
       if (s.gone || s.off || f.gone || Math.abs(f.x - s.x) > wide || Math.abs(cy - s.y) > high) continue;
-      // слева целая часть, справа корень: он отражает выстрел
-      if (f.t === "r" && (!f.a || s.x > f.x - full / 2 + textWidth(num(f.a), z) + z / 9)) { s.vy *= -1; s.off = true; sfx("bounce"); }
-      else { hit(f, s); s.gone = true; }
+      hit(f, s); s.gone = true;
     }
   }
   if (st !== "play") return;
@@ -198,6 +215,7 @@ function update(dt) {
         const q = gcd(f.n, f.d); f.n /= q; f.d /= q;
         if (Math.abs(f.d) === 1) { f.n *= f.d; f.t = "n"; }
       }
+      else if (f.t === "r") { simplify(f); if (f.t === "n" && !f.n) f.z = .01; }
       else {
         f.gone = true; kills++; sfx("zero"); burst(f.x, f.y, f.last ? 160 : 10);
         if (f.last) { boss.ph = 7; boss.time = 2.5; }
@@ -225,7 +243,7 @@ function update(dt) {
 const BLUE = "#2f7cf6", RED = "#e5484d", GREEN = "#22a55a";
 // каждая буква: 7 строк по 5 точек, строка записана одним символом base32
 const FONT = {"0": "ehjlphe", "1": "4c4444e", "2": "eh1248v", "3": "v2421he", "4": "26aiv22", "5": "vgu11he", "6": "68guhhe", "7": "v124888", "8": "ehhehhe", "9": "ehhf12c",
-  "+": "044v440", "−": "000v000", "√": "7444kc4", "π": "0vaaaaj", "x": "00ha4ah", "×": "00ha4ah", "²": "c248e00", "¹": "4c44e00", "⁻": "00e0000", "½": "gik8m27", "≈": "0di0di0", "·": "0004000"};
+  "+": "044v440", "−": "000v000", "√": "7444kc4", "π": "0vaaaaj", "x": "00ha4ah", "×": "00ha4ah", "²": "c248e00", "¹": "4c44e00", "⁻": "00e0000", "½": "gik8m27", "≈": "0di0di0", "³": "c242c00", "⁴": "aae2200", "⁵": "e8c2c00", "·": "0004000"};
 const textWidth = (s, size) => (s.length * 6 - 1) * size / 9;
 function glyphs(s, x, y, p) {
   let left = x - (s.length * 6 - 1) * p / 2;
@@ -283,11 +301,17 @@ function draw() {
     sprite(AIM, 128, 56, 3, {"#": GREEN});
     [...String(Math.max(0, GOAL[lvl] - kills)).padStart(2, "0")].forEach((n, i) => sprite(DIGITS[n], 152 + i * 14, 56, 4, {"#": ink}));
   }
+  if (st === "rewind") { g.globalAlpha = .15; g.fillStyle = BLUE; g.fillRect(0, 0, W, H); g.globalAlpha = 1; text("−" + Math.ceil(6 * (1 - rew / 2)), W / 2, H / 2, 60, BLUE); }
   if (st === "hole") { g.fillStyle = "#000"; g.beginPath(); g.arc(W / 2, H / 2, hole * hole * Math.hypot(W, H) / 7, 0, 7); g.fill(); }
 }
 function frame(now) {
   const dt = Math.min(.04, (now - last) / 1000 || 0); last = now;
   if (st === "play") update(dt);
+  if (st === "rewind") {
+    rew += dt;
+    restore(past[Math.max(0, Math.round((1 - rew / 2) * (past.length - 1)))]);
+    if (rew >= 2) { restore(past[0]); shots = []; past = []; rec = 0; keys = {}; target = null; st = "play"; }
+  }
   if (st === "hole") {
     hole += dt;
     [ship, ...foes, ...shots].forEach(o => { o.x += (W / 2 - o.x) * dt * 3; o.y += (H / 2 - o.y) * dt * 3; });
@@ -326,7 +350,7 @@ box.querySelectorAll("[data-k]").forEach(b => {
 });
 
 // джойстик и ручка панели (телефон)
-const stick = $(".sg-joy"), knob = stick.querySelector("span"), handle = $(".gl-handle"), pad = $(".sg-pad");
+const stick = $(".sg-joy"), knob = stick.querySelector("span");
 function steerJoy(e) {
   const r = stick.getBoundingClientRect(), R = r.width / 2 || 1;
   let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R;
@@ -336,17 +360,6 @@ function steerJoy(e) {
 stick.onpointerdown = e => { e.preventDefault(); stick.setPointerCapture(e.pointerId); steerJoy(e); };
 stick.onpointermove = e => { if (stick.hasPointerCapture(e.pointerId)) steerJoy(e); };
 stick.onpointerup = stick.onpointercancel = stick.onlostpointercapture = () => { joy.x = joy.y = 0; knob.style.transform = ""; };
-const setPanel = px => box.style.setProperty("--panel-h", Math.round(Math.max(150, Math.min(box.clientHeight * .65, px))) + "px");
-let drag = null;
-handle.onpointerdown = e => { e.preventDefault(); handle.setPointerCapture(e.pointerId); handle.classList.add("on"); drag = {y: e.clientY, h: pad.offsetHeight}; };
-handle.onpointermove = e => { if (drag) setPanel(drag.h + drag.y - e.clientY); };
-handle.onpointerup = handle.onpointercancel = () => {
-  drag = null; handle.classList.remove("on");
-  try { localStorage.setItem("sg-panel", pad.offsetHeight); } catch (e) {}
-};
-handle.ondblclick = () => { box.style.removeProperty("--panel-h"); try { localStorage.removeItem("sg-panel"); } catch (e) {} };
-handle.onkeydown = e => { const d = {ArrowUp: 16, ArrowDown: -16}[e.key]; if (d) { e.preventDefault(); setPanel(pad.offsetHeight + d); } };
-try { const h = +localStorage.getItem("sg-panel"); if (h) setPanel(h); } catch (e) {}
 function setFull(on) {
   box.classList.toggle("is-full", on); document.documentElement.classList.toggle("graph-full", on);
   full.setAttribute("aria-pressed", on); full.setAttribute("aria-label", on ? full.dataset.labelOff : full.dataset.labelOn);

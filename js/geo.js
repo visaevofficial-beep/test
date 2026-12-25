@@ -172,7 +172,7 @@ const toggle=(id,get,set)=>$(id).addEventListener("click",e=>{const v=!get();set
 toggle("g3-grid",()=>showGrid,v=>{showGrid=v});toggle("g3-axes",()=>showAxes,v=>{showAxes=v});toggle("g3-snap",()=>doSnap,v=>{doSnap=v});toggle("g3-labels",()=>showLab,v=>{showLab=v});
 const reset=()=>{selId=null;editLoc=null;picks=[];msg="";fit();buildForm();renderEdit();ui();req()};
 const undo=()=>{if(!hist.length)return;fut.push(snapShot());load(hist.pop());reset()},redo=()=>{if(!fut.length)return;hist.push(snapShot());load(fut.pop());reset()};
-$("g3-undo").addEventListener("click",undo);$("g3-redo").addEventListener("click",redo);$("g3-clear").addEventListener("click",()=>{if(!O.length)return;keep();O=[];locCache.clear();calc();reset()});
+c.io={get:snapShot,set:d=>{saved=false;keep();load(d);reset()}};$("g3-undo").addEventListener("click",undo);$("g3-redo").addEventListener("click",redo);$("g3-clear").addEventListener("click",()=>{if(!O.length)return;keep();O=[];locCache.clear();calc();reset()});
 const nIn=$("g3-n");nIn.addEventListener("input",()=>{tplN=+nIn.value;$("g3-n-val").textContent=nIn.value});
 const tpl=id=>{saved=false;msg="";const used=new Set(O.map(o=>o.n));const place=(co,names)=>{const ok=names.every(n=>!used.has(n));return co.map((p,i)=>mkPt(p,ok?names[i]:undefined).id)};
  if(id==="cube"){mk("solid","",place([[-2,-2,0],[2,-2,0],[2,2,0],[-2,2,0],[-2,-2,4],[2,-2,4],[2,2,4],[-2,2,4]],["A","B","C","D","A1","B1","C1","D1"]))}
