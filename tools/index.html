@@ -25,8 +25,8 @@
 <link rel="preload" href="../fonts/font2.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/font1.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/tokens.css?v=c5fa002a">
-<link rel="stylesheet" href="../css/main.css?v=16743378">
-<link rel="stylesheet" href="../vendor/katex/katex.min.css?v=87c9b88b"><link rel="stylesheet" href="../css/fields.css?v=64b19f1e">
+<link rel="stylesheet" href="../css/main.css?v=52e44b09">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css?v=87c9b88b"><link rel="stylesheet" href="../css/fields.css?v=0f625614">
 <link rel="icon" type="image/svg+xml" href="../images/icon.svg">
 </head>
 <body id="top" class="subpage">
@@ -67,24 +67,21 @@
 <div class="st-out" id="an-int" aria-live="polite"></div></div>
 </div>
 <div class="graph-params">
-<div class="graph-param" id="p-a" hidden><label for="n-a">a</label><input type="range" id="r-a" min="-10" max="10" step="0.1" value="1" aria-label="Ползунок параметра a"/><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="n-a" value="1"/></div>
-<div class="graph-param" id="p-b" hidden><label for="n-b">b</label><input type="range" id="r-b" min="-10" max="10" step="0.1" value="0" aria-label="Ползунок параметра b"/><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="n-b" value="0"/></div>
-<div class="graph-param" id="p-c" hidden><label for="n-c">c</label><input type="range" id="r-c" min="-10" max="10" step="0.1" value="0" aria-label="Ползунок параметра c"/><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="n-c" value="0"/></div>
-
-<p class="graph-help" id="g-pnote" hidden>Добавьте в формулу a, b или c — появятся ползунки.</p></div>
+<p class="graph-help" id="g-pnote" hidden>Добавьте в формулу букву (кроме e, x, y), чтобы появился ползунок.</p></div>
 <button type="button" class="button graph-reset" id="g-reset">Сбросить всё</button></div>
-</div></div>
+</div><p class="tool-note">Перетаскивайте график, чтобы переместить его; колесо мыши или щипок меняют масштаб. Любая латинская буква в формуле, кроме e, x и y, становится параметром с ползунком.</p>
+</div>
 
 <div id="subpanel-calculator" role="tabpanel" aria-labelledby="sub-calculator">
-<div class="graph-layout" data-reveal>
+<div class="graph-layout no-panel" data-reveal>
 <div class="graph-stage calc-stage"><div class="calc-lines" id="calc-lines" role="list" aria-label="Выражения" data-reorder-label="Изменить порядок: перетащите или нажимайте ↑ ↓"></div>
 <div class="graph-tools"><button type="button" id="calc-clear" class="graph-tools-wide">Очистить</button><button type="button" class="full-btn" data-label-on="Открыть на весь экран" data-label-off="Выйти из полноэкранного режима" aria-label="Открыть на весь экран" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div></div>
 <div class="graph-panel"><div class="gl-handle" role="separator" aria-orientation="horizontal" aria-label="Изменить размер панели" tabindex="0" aria-valuemin="0" aria-valuemax="100"><span></span></div><div id="calc-extra"><div id="calc-mxk" hidden></div>
 <div class="mx-panel" id="mx-panel"><span class="graph-panel-label">МАТРИЦЫ</span>
-<div class="calc-keys" id="mx-names"></div><div class="mx-list" id="mx-mats"></div>
-<button type="button" class="fn-add" id="mx-add">+ Добавить матрицу</button></div>
-<div class="graph-params" id="q-vars"></div><p class="graph-help" id="q-note" hidden></p></div></div>
-</div></div>
+<div class="calc-keys" id="mx-names"></div><div class="mx-list" id="mx-mats"></div></div>
+<div class="graph-params" id="q-vars"></div></div></div>
+</div><p class="tool-note">Строчные латинские буквы (кроме e) — переменные, заглавные — матрицы: поля для них появляются справа, когда буква встречается в выражении. Буквы можно переименовывать. F/D — точный или десятичный ответ.</p>
+</div>
 
 <div id="subpanel-trigonometry" role="tabpanel" aria-labelledby="sub-trigonometry" hidden>
 <div class="graph-layout">
@@ -96,7 +93,8 @@
 <div class="calc-angle"><button type="button" class="geo-solid" data-add="-2" data-tex="-2\pi">−2π</button><button type="button" class="geo-solid" data-add="2" data-tex="+2\pi">+2π</button></div>
 <div class="st-chips"><button type="button" class="geo-solid" data-t="0" data-tex="0">0</button><button type="button" class="geo-solid" data-t="2" data-tex="\frac{\pi}{6}">π/6</button><button type="button" class="geo-solid" data-t="3" data-tex="\frac{\pi}{4}">π/4</button><button type="button" class="geo-solid" data-t="4" data-tex="\frac{\pi}{3}">π/3</button><button type="button" class="geo-solid" data-t="6" data-tex="\frac{\pi}{2}">π/2</button><button type="button" class="geo-solid" data-t="12" data-tex="\pi">π</button></div>
 <dl class="st-vals"><div><dt data-tex="\operatorname{cos}t">cos t</dt><dd id="tr-cos"></dd></div><div><dt data-tex="\operatorname{sin}t">sin t</dt><dd id="tr-sin"></dd></div><div><dt data-tex="\operatorname{tg}t">tg t</dt><dd id="tr-tg"></dd></div><div><dt data-tex="\operatorname{ctg}t">ctg t</dt><dd id="tr-ctg"></dd></div></dl>
-</div></div></div>
+</div></div><p class="tool-note">Вращайте точку на окружности или двигайте ползунок t от −2π до 2π с прилипанием к кратным π/12.</p>
+</div>
 
 <div id="subpanel-models" role="tabpanel" aria-labelledby="sub-models" hidden>
 <div class="graph-layout" data-reveal>
@@ -113,8 +111,9 @@
 <div class="graph-param"><label for="g3-n">n</label><input type="range" id="g3-n" min="3" max="8" step="1" value="4"/><output id="g3-n-val" for="g3-n">4</output></div>
 <span class="graph-panel-label">ОБЪЕКТЫ</span>
 <div class="g3-list" id="g3-list"></div>
-<div class="geo-actions"><button type="button" class="fn-add c-icon" id="g3-undo" disabled aria-label="Отменить" title="Отменить (Ctrl+Z)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button><button type="button" class="fn-add c-icon" id="g3-redo" disabled aria-label="Повторить" title="Повторить (Ctrl+Y)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button><button type="button" class="fn-add c-wide" id="g3-clear">Очистить всё</button></div></div>
-</div></div>
+<div class="geo-actions"><button type="button" class="fn-add c-icon" id="g3-undo" disabled aria-label="Отменить" title="Отменить (Ctrl+Z)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button><button type="button" class="fn-add c-icon" id="g3-redo" disabled aria-label="Повторить" title="Повторить (Ctrl+Y)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button><button type="button" class="button graph-reset c-wide" id="g3-clear">Сбросить всё</button></div></div>
+</div><p class="tool-note">Перетаскивайте пустое место для вращения; колесо мыши или щипок — масштаб, правая кнопка или два пальца — сдвиг.</p>
+</div>
 
 <div id="subpanel-constructions" role="tabpanel" aria-labelledby="sub-constructions" hidden>
 <div class="graph-layout" data-reveal>
@@ -126,8 +125,9 @@
 <p class="graph-help" id="c-hint" aria-live="polite"></p>
 <div class="g3-form" id="c-edit"></div><div class="g3-form" id="c-form"></div>
 <div class="c-toggles"><button type="button" class="fn-add" id="c-grid" aria-pressed="true">Сетка</button><button type="button" class="fn-add" id="c-axes" aria-pressed="true">Оси</button><button type="button" class="fn-add" id="c-snap" aria-pressed="false">Привязка к сетке</button><button type="button" class="fn-add" id="c-labels" aria-pressed="true">Подписи</button></div>
-<div class="geo-actions"><button type="button" class="fn-add c-icon" id="c-undo" disabled aria-label="Отменить" title="Отменить (Ctrl+Z)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button><button type="button" class="fn-add c-icon" id="c-redo" disabled aria-label="Повторить" title="Повторить (Ctrl+Y)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button><button type="button" class="fn-add c-wide" id="c-clear">Очистить всё</button></div></div>
-</div></div>
+<div class="geo-actions"><button type="button" class="fn-add c-icon" id="c-undo" disabled aria-label="Отменить" title="Отменить (Ctrl+Z)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button><button type="button" class="fn-add c-icon" id="c-redo" disabled aria-label="Повторить" title="Повторить (Ctrl+Y)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button><button type="button" class="button graph-reset c-wide" id="c-clear">Сбросить всё</button></div></div>
+</div><p class="tool-note">Выберите инструмент справа и отмечайте точки на чертеже. Колесо мыши или щипок — масштаб, перетаскивание пустого места — перемещение.</p>
+</div>
 </div></section>
 
 </main>
@@ -137,5 +137,5 @@
 <div class="footer-column"><span class="footer-heading">Контакты</span><a href="mailto:bekkhanmath@gmail.com">bekkhanmath@gmail.com</a></div>
 <a aria-label="Вернуться наверх" class="back-to-top" href="#top">↑</a>
 </div></footer>
-<script defer src="../js/palette.js?v=8a0a644e"></script><script defer src="../js/app.js?v=45e65ff8"></script><script defer src="../js/core.js?v=fd569859"></script><script defer src="../js/exact.js?v=10c00bc0"></script><script defer src="../vendor/katex/katex.min.js?v=6d07aa75"></script><script defer src="../js/tex.js?v=4b35e501"></script><script defer src="../js/keypad.js?v=3b4771e1"></script><script defer src="../vendor/mathlive/mathlive.min.js?v=8760a432"></script><script defer src="../js/mathfield.js?v=63b3a19a"></script><script defer src="../js/keyboard.js?v=a43bd37e"></script><script defer src="../js/reorder.js?v=f2ae559b"></script><script defer src="../js/fields.js?v=20171c26"></script><script defer src="../js/full.js?v=c4c0e48f"></script><script defer src="../js/history.js?v=72b95c66"></script><script defer src="../js/tools.js?v=de640d2c"></script><script defer src="../js/analysis.js?v=8d8b2573"></script><script defer src="../js/graph.js?v=22490e42"></script><script defer src="../js/matrix.js?v=cff6a148"></script><script defer src="../js/calc.js?v=f510b856"></script><script defer src="../js/geo.js?v=19a0b5d5"></script><script defer src="../js/plane.js?v=6edc5edd"></script><script defer src="../js/study.js?v=da4d9a82"></script>
+<script defer src="../js/palette.js?v=8a0a644e"></script><script defer src="../js/app.js?v=45e65ff8"></script><script defer src="../js/core.js?v=ad2ce88f"></script><script defer src="../js/exact.js?v=12f87191"></script><script defer src="../vendor/katex/katex.min.js?v=6d07aa75"></script><script defer src="../js/tex.js?v=f0fefd9c"></script><script defer src="../js/keypad.js?v=99650508"></script><script defer src="../vendor/mathlive/mathlive.min.js?v=8760a432"></script><script defer src="../js/mathfield.js?v=a48e38a5"></script><script defer src="../js/keyboard.js?v=2114b4d2"></script><script defer src="../js/reorder.js?v=f2ae559b"></script><script defer src="../js/fields.js?v=20171c26"></script><script defer src="../js/full.js?v=c4c0e48f"></script><script defer src="../js/history.js?v=aa8497ab"></script><script defer src="../js/tools.js?v=de640d2c"></script><script defer src="../js/analysis.js?v=1594c4dd"></script><script defer src="../js/graph.js?v=70fadf8f"></script><script defer src="../js/matrix.js?v=d51b8187"></script><script defer src="../js/calc.js?v=d4274ab0"></script><script defer src="../js/geo.js?v=41f56475"></script><script defer src="../js/plane.js?v=bb011e08"></script><script defer src="../js/study.js?v=b35bb2a7"></script>
 </body></html>

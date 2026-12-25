@@ -13,7 +13,7 @@ const derive = src => {
   const mul = (a, b) => isN(a, 0) || isN(b, 0) ? N(0) : isN(a, 1) ? b : isN(b, 1) ? a : a.t === "b" && a.o === "/" ? div(mul(a.a, b), a.b) : b.t === "b" && b.o === "/" ? div(mul(a, b.a), b.b) : a.t === "u" ? neg(mul(a.a, b)) : b.t === "u" ? neg(mul(a, b.a)) : a.t === "n" && b.t === "n" ? N(a.v * b.v) : b.t === "n" ? mul(b, a) : B("*", a, b);
   const div = (a, b) => isN(a, 0) ? a : isN(b, 1) ? a : a.t === "u" ? neg(div(a.a, b)) : B("/", a, b);
   const pow = (a, b) => isN(b, 1) ? a : isN(b, 0) ? N(1) : B("^", a, b);
-  const has = n => n.t === "i" ? !["pi", "e", "tau", "a", "b", "c"].includes(n.s) : n.t === "u" || n.t === "p" ? has(n.a) : n.t === "b" ? has(n.a) || has(n.b) : n.t === "c" ? n.a.some(has) : false;
+  const has = n => n.t === "i" ? !(n.s === "pi" || n.s === "tau" || n.s.length === 1 && n.s !== "x") : n.t === "u" || n.t === "p" ? has(n.a) : n.t === "b" ? has(n.a) || has(n.b) : n.t === "c" ? n.a.some(has) : false;
   const d = n => {
     if (!has(n)) return N(0);
     if (n.t === "i") { if (n.s !== "x") throw 0; return N(1); }
@@ -54,7 +54,19 @@ const derive = src => {
     const l = w(n.a, P(n)), r = w(n.b, n.o === "+" || n.o === "*" ? P(n) : P(n) + .5);
     return n.o === "*" && n.a.t === "n" && /^[a-z(]/.test(r) ? l + r : l + n.o + r;
   };
-  try { return str(d(core.parseExpr(src))); } catch (e) { return null; }
+  /* слитная запись «ax^2» → a·x²: степень относится только к последней букве */
+  const mulN = (a, b) => ({ t: "b", o: "*", imp: 1, a, b });
+  const glued = n => n.t === "i" && !n.g && /^[a-z]{2,}$/.test(n.s) && !/^(pi|tau|ans)$/.test(n.s);
+  const letters = s => [...s].map(c => ({ t: "i", s: c })).reduce(mulN);
+  const norm = n => {
+    if (n.t === "b" && n.o === "^" && glued(n.a)) return mulN(letters(n.a.s.slice(0, -1)), { t: "b", o: "^", a: { t: "i", s: n.a.s.slice(-1) }, b: norm(n.b) });
+    if (glued(n)) return letters(n.s);
+    if (n.t === "b") return { ...n, a: norm(n.a), b: norm(n.b) };
+    if (n.t === "u" || n.t === "p") return { ...n, a: norm(n.a) };
+    if (n.t === "c") return /^[a-df-z]$/.test(n.s) && n.a.length === 1 ? mulN({ t: "i", s: n.s }, norm(n.a[0])) : { ...n, a: n.a.map(norm) };
+    return n;
+  };
+  try { return str(d(norm(core.parseExpr(src)))); } catch (e) { return null; }
 };
 
 let row = null, on = { d: false, i: false }, box, home, x0 = 1, a = -2, b = 2, redraw = () => {}, deg = false;

@@ -9,12 +9,15 @@ const X = window.TOPICS, $ = id => document.getElementById(id), g = cv.getContex
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FONT = "600 11px font2,system-ui,sans-serif", LW = 92;
 const KEY = "bm-topic-graph-v2", PKEY = "bm-topic-graph-panes";
-const SWATCH = Object.keys(X.colors);
+const PAL = { red: ["#dc2626", "#f87171"], orange: ["#ea580c", "#fb923c"], yellow: ["#ca8a04", "#facc15"], green: ["#16a34a", "#4ade80"], sky: ["#0ea5e9", "#7dd3fc"], blue: ["#1d4ed8", "#60a5fa"], violet: ["#7c3aed", "#a78bfa"], black: ["#000000", "#000000"], white: ["#ffffff", "#ffffff"] };
+const OLD = { num: "blue", alg: "sky", eq: "red", seq: "orange", fun: "green", calc: "violet", set: "sky", prob: "orange", geo: "yellow", crd: "violet" };
+const SWATCH = Object.keys(PAL);
+const color = c => PAL[c] || /^#[0-9a-f]{6}$/i.test(c) ? c : OLD[c] || "blue";
 const secOf = id => S.sections.find(x => x.id === id) || S.sections[0];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const dark = () => document.documentElement.dataset.theme === "dark";
 const colOf = t => colKey((secOf(t.c) || {}).c);
-const colKey = k => (X.colors[k] || X.colors.num)[dark() ? 1 : 0];
+const colKey = k => { const c = color(k); return PAL[c] ? PAL[c][dark() ? 1 : 0] : c; };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const fmtW = w => String(+(+w).toFixed(2)).replace(".", ",");
 const uid = () => "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -27,18 +30,20 @@ let selId = null;
 const newSection = () => ({ id: uid(), name: "Новый раздел", c: SWATCH[S.sections.length % SWATCH.length] });
 
 function fromTemplate(id) {
-  if (id === "empty" || !X.modes[id]) return { tpl: "empty", dirty: false, total: "", sections: [{ id: "s0", name: "Общий", c: "alg" }], topics: [], edges: [] };
+  if (id === "empty" || !X.modes[id]) return { tpl: "empty", dirty: false, total: "", sections: [{ id: "s0", name: "Общий", c: "sky" }], topics: [], edges: [] };
   const m = X.modes[id];
   const topics = m.nodes.map((q, i) => ({ id: "t" + i, name: q[2], w: q[5] || 1, desc: q[3] || "", c: m.sections[q[1]][1], x: 0, y: 0 }));
   const byCode = new Map(m.nodes.map((q, i) => [q[0], "t" + i]));
   const edges = m.edges.map(e => e.split(">")).map(([a, b]) => [byCode.get(a), byCode.get(b)]).filter(e => e[0] && e[1]);
-  const sections = m.sections.map(([name, c]) => ({ id: c, name, c }));
+  const sections = m.sections.map(([name, c]) => ({ id: c, name, c: color(c) }));
   return { tpl: id, dirty: false, total: "", sections, topics, edges };
 }
 
 function loadSaved() {
   try {
+    const all = JSON.parse(localStorage.getItem("bm-topic-graph-v3"));     // сохранение с разделами: берём открытый граф
     const d = JSON.parse(localStorage.getItem(KEY));
+    if (all && all.docs[all.cur]) return parseState(all.docs[all.cur]);
     return d && d.v === 2 ? parseState(d) : null;
   } catch (e) { return null; }
 }
@@ -51,13 +56,13 @@ function parseState(d) {
     const ids = new Set(topics.map(t => t.id));
     const edges = d.edges.filter(e => Array.isArray(e) && ids.has(e[0]) && ids.has(e[1]) && e[0] !== e[1]);
     const names = new Map(Object.values(X.modes).flatMap(m => m.sections).map(([n, c]) => [c, n]));
-    const sections = Array.isArray(d.sections) && d.sections.length ? d.sections.filter(x => x && typeof x.id === "string").map(x => ({ id: x.id, name: String(x.name || ""), c: SWATCH.includes(x.c) ? x.c : "num" })) : [...new Set(topics.map(t => t.c))].map(c => ({ id: c, name: names.get(c) || "Раздел", c }));
-    if (!sections.length) sections.push({ id: "s0", name: "Общий", c: "alg" });
+    const sections = Array.isArray(d.sections) && d.sections.length ? d.sections.filter(x => x && typeof x.id === "string").map(x => ({ id: x.id, name: String(x.name || ""), c: color(x.c) })) : [...new Set(topics.map(t => t.c))].map(c => ({ id: c, name: names.get(c) || "Раздел", c }));
+    if (!sections.length) sections.push({ id: "s0", name: "Общий", c: "sky" });
     topics.forEach(t => { if (!sections.some(x => x.id === t.c)) t.c = sections[0].id; });
     return { tpl: d.tpl || "empty", dirty: !!d.dirty, total: String(d.total || ""), sections, topics, edges };
 }
 let saveT = 0;
-const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign({ v: 2 }, S))); } catch (e) {} }, 150); };
+const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign({ v: 2 }, S))); localStorage.removeItem("bm-topic-graph-v3"); } catch (e) {} }, 150); };
 const touch = key => { S.dirty = true; record(key); save(); markTpl(); };
 
 /* ───────────── история: отмена и повтор ───────────── */
@@ -300,6 +305,10 @@ function sectionsBox() {
       b.addEventListener("click", () => { x.c = k; redraw(); });
       sw.append(b);
     });
+    const pick = el("input"); pick.type = "color"; pick.setAttribute("aria-label", "Свой цвет раздела");
+    pick.value = colKey(x.c); pick.classList.toggle("is-on", x.c[0] === "#");
+    pick.addEventListener("change", () => { x.c = pick.value; redraw(); });
+    sw.append(pick);
     head.append(dot, name, del); row.append(head, sw); box.append(row);
   });
   const add = el("button", "fn-add", "+ Раздел"); add.type = "button";
@@ -476,6 +485,7 @@ function clampView() {
 function zoomAt(px, py, f) { const k = clamp(V.k * f, .15, 4), r = k / V.k; V.x = px - (px - V.x) * r; V.y = py - (py - V.y) * r; V.k = k; clampView(); req(); }
 
 const col = n => colOf(n.t);
+const glow = n => ({ "#000000": "#4c1d95", "#ffffff": "#00bfff" })[col(n).toLowerCase()] || col(n);   // у чёрного пульсация и импульс тёмно-фиолетовые
 function draw() {
   if (!W) return;
   $("tg-in").disabled = V.k >= 4; $("tg-out").disabled = V.k <= .15;
@@ -488,7 +498,7 @@ function draw() {
     const on = act && (e.s === act || e.t === act), he = hovE === e.key, s = e.s, t = e.t, dx = t.x - s.x, dy = t.y - s.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
     const x2 = t.x - ux * (t.r + 3), y2 = t.y - uy * (t.r + 3), L = on || he ? 10 : 8, w = on || he ? 5 : 4, bx = x2 - ux * L, by = y2 - uy * L;
     g.globalAlpha = he ? 1 : fade * (near ? on ? 1 : .05 : .4);
-    g.strokeStyle = g.fillStyle = he ? C.dred : on ? col(s) : C.mut;
+    g.strokeStyle = g.fillStyle = he ? C.dred : on ? glow(s) : C.mut;
     g.lineWidth = on || he ? 2 : 1.2;
     g.beginPath(); g.moveTo(s.x + ux * (s.r + 2), s.y + uy * (s.r + 2)); g.lineTo(bx, by); g.stroke();
     g.beginPath(); g.moveTo(x2, y2); g.lineTo(bx - uy * w, by + ux * w); g.lineTo(bx + uy * w, by - ux * w); g.closePath(); g.fill();
@@ -497,7 +507,7 @@ function draw() {
       const ph = (T / (4.2 + ei % 5 * .5) + ei * .381) % 1;
       if (ph < .5) {
         const u = ph * 2, span = Math.max(1, d - t.r - s.r - 5), e1 = u * u * (3 - 2 * u), q = (s.r + 2) + span * e1, tl = Math.min(30, Math.max(4, q - s.r - 2)), hx = s.x + ux * q, hy = s.y + uy * q;
-        const ca = col(s), cb = col(t), cc = mixHex(ca, cb, e1), c0 = mixHex(ca, cb, Math.max(0, e1 - tl / span));
+        const ca = glow(s), cb = glow(t), cc = mixHex(ca, cb, e1), c0 = mixHex(ca, cb, Math.max(0, e1 - tl / span));
         const gr = g.createLinearGradient(hx - ux * tl, hy - uy * tl, hx, hy);
         gr.addColorStop(0, c0 + "00"); gr.addColorStop(1, cc);
         g.globalAlpha = pa * Math.sin(Math.PI * u); g.strokeStyle = gr; g.lineWidth = 2.4;
@@ -519,9 +529,10 @@ function draw() {
   }
   N.forEach(n => {
     const tw = RM ? 0 : .5 + .5 * Math.sin(T * 1.4 + n.i * 2.3);
-    if (!RM) { g.globalAlpha = na(n) * (.1 + .14 * tw); g.fillStyle = col(n); g.beginPath(); g.arc(n.x, n.y, n.r + 2 + tw * 3, 0, 7); g.fill(); }
+    if (!RM) { g.globalAlpha = na(n) * (.1 + .14 * tw) * (glow(n) === col(n) ? 1 : 2.5); g.fillStyle = glow(n); g.beginPath(); g.arc(n.x, n.y, n.r + 2 + tw * 3, 0, 7); g.fill(); }
     g.globalAlpha = na(n) * (RM ? 1 : .86 + .14 * tw);
     g.beginPath(); g.arc(n.x, n.y, n.r, 0, 7); g.lineWidth = 3; g.strokeStyle = C.bg; g.stroke(); g.fillStyle = col(n); g.fill();
+    if (/^#(000000|ffffff)$/i.test(col(n))) { g.lineWidth = 1.2; g.strokeStyle = C.mut; g.stroke(); }   // контур, чтобы не слиться с фоном
     if (n.id === selId || n === hov || n === tgt || (cn && n === cn.n)) { g.globalAlpha = 1; g.beginPath(); g.arc(n.x, n.y, n.r + 4, 0, 7); g.lineWidth = 2; g.strokeStyle = n === tgt ? C.acc : C.ink; g.stroke(); }
   });
   g.restore();
@@ -630,7 +641,7 @@ $("tg-home").addEventListener("click", () => { fit(); req(); });
 $("tg-add").addEventListener("click", addTopic);
 
 /* ───────────── шаблоны ───────────── */
-const tpls = [...document.querySelectorAll("[data-tpl]")];
+const tpls = [...document.querySelectorAll("[data-tpl]")].filter(b => !b.closest("#g3-tpl"));
 function markTpl() { tpls.forEach(b => b.setAttribute("aria-pressed", String(!S.dirty && b.dataset.tpl === S.tpl))); }
 tpls.forEach(b => b.addEventListener("click", () => loadTemplate(b.dataset.tpl)));
 

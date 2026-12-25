@@ -1,3 +1,17 @@
+/* Обычные парные скобки → \left( \right), чтобы росли вместе с содержимым. */
+window.FENCE = tex => {
+  const T = String(tex).match(/\\(?:left|right)\s*(?:\\[a-zA-Z]+|\\.|.)|\\[a-zA-Z]+|\\[\s\S]|[\s\S]/g) || [], st = [[]];
+  T.forEach((t, i) => {
+    if (t === '{' || t === '\\begin' || t.startsWith('\\left')) st.push([]);
+    else if (t === '}' || t === '\\end' || t.startsWith('\\right')) st.length > 1 && st.pop();
+    else if (t === '&' || t === '\\\\') st[st.length - 1] = [];
+    else if (/^\\[bB]igg?/.test(T[i - 1] || '')) return;
+    else if (t === '(') st[st.length - 1].push(i);
+    else if (t === ')') { const o = st[st.length - 1].pop(); if (o !== undefined) { T[o] = '\\left('; T[i] = '\\right)'; } }
+  });
+  return T.join('');
+};
+if (window.katex) for (const f of ['render', 'renderToString']) { const orig = katex[f]; katex[f] = (tex, ...rest) => orig.call(katex, FENCE(tex), ...rest); }
 /* Формулы в виде LaTeX.
    Всё, что пользователь вводит с клавиатуры (например, 2*sin(x)^2/3), показывается как набранная формула.
    Исходная запись остаётся в поле ввода и по-прежнему используется для вычислений; здесь она только «рисуется».
@@ -95,6 +109,10 @@ window.TEX = (() => {
   };
 
   const bin = n => {
+    if (n.o === "^" && n.a.t === "i" && !n.a.g && n.a.s.length > 1 && !known(n.a.s)) {
+      const x = expand(n.a.s);
+      if (x.t === "b") return bin({ t: "b", o: "*", imp: 1, a: x.a, b: { t: "b", o: "^", a: x.b, b: n.b } });
+    }
     const o = n.o, a = emit(n.a), b = emit(n.b);
     if (o === "/") return node("\\frac{" + a.s + "}{" + b.s + "}", "frac");
     if (o === "^") {

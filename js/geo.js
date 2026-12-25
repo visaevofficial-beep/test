@@ -183,7 +183,7 @@ document.querySelectorAll("#g3-tpl [data-tpl]").forEach(b=>b.addEventListener("c
 const zoomBy=f=>{V.zoom=m(V.zoom*f,.4,4);req()};
 const rel=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 $("geo-in").addEventListener("click",()=>zoomBy(1.25));$("geo-out").addEventListener("click",()=>zoomBy(1/1.25));$("geo-home").addEventListener("click",()=>{V.yaw=-.75;V.pitch=.5;V.zoom=1;V.x=-(window.PANEL_INSET?PANEL_INSET(c):0)/2;V.y=0;fit();req()});
-const HINT="Вращение — перетащите пустое место, масштаб — колесо мыши или щипок, сдвиг — правая кнопка или два пальца";$("geo-hint").textContent=HINT;
+const HINT="";$("geo-hint").textContent=HINT;
 const ptrs=new Map;let gest=null;
 const startDrag=(o,p,sh)=>{const vv=vmode==="z"||sh,gp=ground(p[0],p[1],o.p[2]);drag={o,vv,z0:o.p[2],y0:p[1],off:gp?[o.p[0]-gp[0],o.p[1]-gp[1]]:null,moved:false}};
 const dragTo=(p,sh)=>{const d=drag,o=d.o,vv=vmode==="z"||sh;if(vv!==d.vv){d.vv=vv;d.z0=o.p[2];d.y0=p[1];const gp=ground(p[0],p[1],o.p[2]);d.off=gp?[o.p[0]-gp[0],o.p[1]-gp[1]]:null}if(!d.moved){keep();d.moved=true;if(selId!==o.id){selId=o.id;renderEdit()}}if(vv)o.p[2]=sn(d.z0+(d.y0-p[1])/(sc*cP));else{const gp=ground(p[0],p[1],o.p[2]);if(!gp)return;o.p[0]=sn(gp[0]+(d.off?d.off[0]:0));o.p[1]=sn(gp[1]+(d.off?d.off[1]:0))}calc();edSync&&edSync();renderList();req()};

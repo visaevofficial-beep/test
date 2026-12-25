@@ -8,21 +8,23 @@ window.MF = (() => {
   const read = mf => mf.getValue('latex').replace(/\\placeholder(\[[^\]]*\])?\{\}/g, '').replace(/\\exponentialE/g, 'e')
     .replace(/\\differentialD/g, 'd').replace(/\\mleft/g, '\\left').replace(/\\mright/g, '\\right');
   const CMD = { left: 'moveToPreviousChar', right: 'moveToNextChar', back: 'deleteBackward', undo: 'undo', redo: 'redo' };
-  const count = (s, re) => (s.match(re) || []).length;
-  const TOKEN = /\\(?!left|right|placeholder|mathrm)[a-zA-Z]+|[0-9a-zA-Z+\-=,.!|()]/g, BOX = /\\(?:frac|sqrt|binom)/g;
-  const erase = mf => {
-    const before = mf.getValue('latex'), pos = mf.position, sel = !mf.selectionIsCollapsed;
-    mf.executeCommand('deleteBackward');
-    const after = mf.getValue('latex');
-    if (sel) return;
-    const gap = /\{(?:\\placeholder\{\})?\}/.test(before);      // в конструкции уже есть пустое место
-    /* удалилось бы сразу несколько символов или «развалилась» заполненная дробь/корень — только сдвигаем курсор */
-    if (count(before, TOKEN) - count(after, TOKEN) > 1 || (!gap && count(after, BOX) < count(before, BOX))) {
-      mf.setValue(before, { silenceNotifications: true }); mf.position = pos; mf.executeCommand('moveToPreviousChar');
-    } else if (after === before && mf.position === pos) {       // редактор «застрял»: идём дальше влево
-      mf.executeCommand('moveToPreviousChar');
-      if (mf.position === pos && !count(after.replace(/\\(?:sum|prod|int)/g, ''), TOKEN)) mf.setValue('');
+  /* Группа {…} после пределов ∫, Σ, Π невидима, но стиралась бы целиком: раскрываем её. */
+  const unwrap = tex => {
+    const end = (s, i) => { for (let d = 0; i < s.length; i++) { if (s[i] === '{') d++; else if (s[i] === '}' && !--d) return i; } return -1; };
+    let s = String(tex);
+    const re = /\\(?:int|sum|prod)(?![a-zA-Z])/g;
+    while (re.exec(s)) {
+      let i = re.lastIndex, m;
+      while ((m = /^\s*(?:\\limits)?\s*[_^]\s*/.exec(s.slice(i)))) {
+        i += m[0].length;
+        i = s[i] === '{' ? end(s, i) + 1 : i + (/^(\\[a-zA-Z]+|.)/.exec(s.slice(i))?.[0].length || 0);
+        if (!i) return s;
+      }
+      i += /^\s*/.exec(s.slice(i))[0].length;
+      const j = s[i] === '{' ? end(s, i) : -1;
+      if (j > 0) s = s.slice(0, i) + ' ' + s.slice(i + 1, j) + s.slice(j + 1);
     }
+    return s;
   };
   return {
     read,
@@ -34,9 +36,9 @@ window.MF = (() => {
       return mf;
     },
     setup(mf) { mf.menuItems = []; mf.smartFence = true; },
-    load(mf, latex) { mf.setValue(latex, { silenceNotifications: true }); mf.position = mf.lastOffset; },
-    insert(mf, s) { mf.insert(template(s), { selectionMode: 'placeholder', format: 'latex' }); mf.focus(); },
-    command(mf, name) { if (name === 'back') erase(mf); else mf.executeCommand(CMD[name]); mf.focus(); },
+    load(mf, latex) { mf.setValue(unwrap(window.FENCE ? FENCE(latex) : latex), { silenceNotifications: true }); mf.position = mf.lastOffset; mf.resetUndo?.(); mf._mathfield?.snapshot?.(); },
+    insert(mf, s) { if (s === '(' || s === ')') mf.executeCommand(['typedText', s, { simulateKeystroke: true }]); else mf.insert(template(s), { selectionMode: 'placeholder', format: 'latex' }); mf.focus(); },
+    command(mf, name) { mf.executeCommand(CMD[name]); mf.focus(); },
   };
 })();
 MathfieldElement.soundsDirectory = null;

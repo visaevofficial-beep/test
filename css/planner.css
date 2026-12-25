@@ -144,3 +144,19 @@ body.tg-dragging,body.tg-dragging *{cursor:grabbing!important;user-select:none;-
 
 .tg .tg-mid .graph-tools{flex-wrap:wrap;justify-content:flex-end}
 #tg-undo,#tg-redo{display:flex;align-items:center;justify-content:center;padding:0}
+
+.tool-note{margin:12px 4px 0;color:var(--muted);font-size:14px;line-height:1.5}
+
+.tg-swatches input[type=color]{width:26px;height:26px;padding:0;border:2px dashed var(--line);border-radius:8px;background:none;cursor:pointer}
+.tg-swatches input[type=color].is-on{border:2px solid var(--ink)}
+
+.tg-swatches{display:grid;grid-template-columns:repeat(5,26px);gap:7px}
+.tg-swatches button,.tg-swatches input[type=color]{box-sizing:border-box;width:26px;height:26px;margin:0;box-shadow:0 0 0 1px var(--line)}
+.tg-swatches button[aria-pressed=true]{box-shadow:0 0 0 2px var(--paper) inset,0 0 0 1px var(--line)}
+.tg-swatches input[type=color]{-webkit-appearance:none;appearance:none;overflow:hidden;border:2px solid transparent;background:conic-gradient(red,orange,yellow,green,cyan,blue,violet,red)}
+.tg-swatches input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.tg-swatches input[type=color]::-webkit-color-swatch{border:0;opacity:0}
+.tg-swatches input[type=color].is-on::-webkit-color-swatch{opacity:1}
+.tg-swatches input[type=color]::-moz-color-swatch{border:0;opacity:0}
+.tg-swatches input[type=color].is-on::-moz-color-swatch{opacity:1}
+.tg-dot{box-shadow:0 0 0 1px var(--line)}

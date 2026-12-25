@@ -7,7 +7,7 @@ const INV = { sin: "asin", cos: "acos", tan: "atan", tg: "atan" };
 const LX = src => {
   const s = String(src);
   if (!/[\\{}|]/.test(s)) return s;
-  const T = s.replace(/\\(left|right)(?![a-z])\.?/gi, "").replace(/\\[,;:! ]/g, " ").match(/\\[a-zA-Z]+|\\.|\d+(?:[.,]\d+)?|[\s\S]/g) || [];
+  const T = s.replace(/\\(?:mathrm|operatorname|text)\{d\}/g, "d").replace(/\\(left|right)(?![a-z])\.?/gi, "").replace(/\\[,;:! ]/g, " ").match(/\\[a-zA-Z]+|\\.|\d+(?:[.,]\d+)?|[\s\S]/g) || [];
   let i = 0;
   const skip = () => { while (T[i] === " ") i++; };
   const seq = (stop = []) => { let out = ""; while (i < T.length && !stop.includes(T[i])) out += one(); return out; };
@@ -18,6 +18,7 @@ const LX = src => {
     const t = T[i++];
     if (t === "{") return "(" + wrap("}") + ")";
     if (t === "}") return "";
+    if (t === "(") { const v = seq([")"]); if (T[i] !== ")") return "(" + v; i++; return "(" + v + ")"; }
     if (t === "|") { const v = seq(["|"]); i++; return " abs(" + (v || "_") + ")"; }
     if (t === "^") { const v = group(); return v === "T" ? "^T" : /^\\?circ$/.test(v.trim()) ? "°" : "^(" + v + ")"; }
     if (t[0] !== "\\" || t.length < 2) return t;
@@ -30,10 +31,13 @@ const LX = src => {
     if (low === "int" || low === "sum" || low === "prod") {
       let lo = "_", hi = "_", v = low === "int" ? "x" : "n";
       for (skip(); T[i] === "_" || T[i] === "^"; skip()) { if (T[i++] === "_") lo = group(); else hi = group(); }
-      if (low !== "int" && lo.includes("=")) [v, lo] = lo.split("=");
-      let body = seq(["}", ")"]);
-      if (low === "int") body = body.replace(/\s*d\s*([a-z])(\)?)\s*$/, (_, x, end) => { v = x; return end; });
-      return " " + low + "(" + (body || "_") + ";" + v.trim() + ";" + lo + ";" + hi + ")";
+      let body;
+      if (low === "int") [v, body] = integrand();
+      else {
+        if (lo.includes("=")) [v, lo] = lo.split("="); else v = "_";
+        body = seq(["}", ")"]);
+      }
+      return " " + low + "(" + (body || "_") + ";" + (v.trim() || "_") + ";" + lo + ";" + hi + ")";
     }
     if (FN[low]) return call(low);
     if (low === "cdot" || low === "times") return "*";
@@ -41,6 +45,35 @@ const LX = src => {
     if (low === "circ") return "circ";
     if (name === "%") return "%";
     return " " + low + " ";
+  };
+  /* Ищем дифференциал «d + буква» этого интеграла. Вложенные интегралы забирают свои. */
+  const integrand = () => {
+    let depth = 0, nest = 0, best = null;
+    for (let j = i; j < T.length; j++) {
+      const t = T[j];
+      if (t === "{" || t === "(") depth++;
+      else if (t === "}" || t === ")") { if (--depth < 0) break; }
+      else if (t === "=" && !depth) break;
+      else if (/^\\(operatorname|mathrm|text)$/.test(t)) { while (j < T.length && T[j] !== "}") j++; }
+      else if (t === "\\int") nest++;
+      else if (t === "d") {
+        let k = j + 1; while (T[k] === " ") k++;
+        if (!/^[a-zA-Z]$/.test(T[k] || "")) continue;
+        if (nest) nest--; else if (!best || depth <= best.depth) best = { j, k, depth };
+        j = k;
+      }
+    }
+    if (!best) return ["_", seq(["}", ")"])];
+    const { j, k } = best, v = T[k];
+    if (best.depth) {                       // дифференциал внутри скобок или числителя дроби
+      let a = j - 1; while (T[a] === " ") a--;
+      T.splice(j, k - j + 1, ...(T[a] === "{" && T[k + 1] === "}" ? ["1"] : []));
+      skip(); return [v, one()];
+    }
+    const rest = T.splice(j);            // вложенный интеграл не должен видеть чужой дифференциал
+    let body = ""; while (i < T.length) body += one();
+    T.push(...rest); i = k + 1;
+    return [v, body.trim() || "1"];
   };
   const call = n => {
     let p = null;
@@ -57,17 +90,21 @@ const fire = el => el.dispatchEvent(new Event("input", { bubbles: true }));
 const phone = matchMedia("(max-width:1000px)");
 const cur = () => !phone.matches && target?._mf ? target._mf : field;
 let target = null, pad, field, shown, rd, out, mxBox, enter;
-const act = { put: s => { const f = cur(); if (s) { MF.insert(f, s); fire(f); } else f.focus(); }, cmd: c => { const f = cur(); MF.command(f, c); fire(f); } };
+const act = { put: s => { const f = cur(); if (s) { MF.insert(f, s); fire(f); } else f.focus(); }, cmd: c => { const f = cur(); if (c === "back" && !MF.read(f)) return void f.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true })); MF.command(f, c); fire(f); } };
 const own = () => target && target._angle;
-const result = () => { const r = target?.closest(".calc-line")?.querySelector(".calc-res"); out.innerHTML = r ? r.innerHTML : ""; out.hidden = !r || !r.innerHTML; };
+const result = () => {
+  const r = target?.closest(".calc-line")?.querySelector(".calc-res"), [v, s] = out.children;
+  out.hidden = !r; v.className = r ? r.className : "calc-res"; v.innerHTML = r ? r.innerHTML : "";
+  s.hidden = !r || r.sw.hidden; if (!s.hidden) { s.dec = r.sw.dec; FACE(s); }
+};
 const build = () => {
   pad = document.createElement("div"); pad.className = "kb"; pad.hidden = true; pad.setAttribute("role", "dialog"); pad.setAttribute("aria-label", "Клавиатура формул");
-  pad.innerHTML = '<div class="kb-top"><div class="kb-head"><button type="button" class="io-btn kb-copy" aria-label="Копировать">' + ICON("M9 9h11v11H9zM5 15V4h11") + '</button><button type="button" class="io-btn kb-paste" aria-label="Вставить">' + ICON("M9 5H6v16h12V5h-3M9 3h6v4H9z") + '</button><button type="button" class="io-btn kb-clear" aria-label="Очистить поле">' + ICON("M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6") + '</button><button type="button" class="io-btn kb-done" aria-label="Скрыть клавиатуру">' + ICON("M5 8l7 7 7-7") + '</button></div></div><div class="kb-res" aria-live="polite"></div><div class="calc-keys kb-arrows"></div><div class="calc-keys kb-num"></div><div class="calc-keys kb-fn"></div><button type="button" class="fn-add kb-enter">Добавить</button><div class="calc-keys kb-mx"></div>';
+  pad.innerHTML = '<div class="kb-top"><div class="kb-head"><button type="button" class="io-btn kb-copy" aria-label="Копировать">' + ICON("M9 9h11v11H9zM5 15V4h11") + '</button><button type="button" class="io-btn kb-paste" aria-label="Вставить">' + ICON("M9 5H6v16h12V5h-3M9 3h6v4H9z") + '</button><button type="button" class="io-btn kb-clear" aria-label="Очистить поле">' + ICON("M19 3l-7 7M9 9l6 6M9 9c-1 3-3 4-6 5l7 7c1-3 2-5 5-6M6 17l3-2M9 20l2-3") + '</button><button type="button" class="io-btn kb-done" aria-label="Скрыть клавиатуру">' + ICON("M5 8l7 7 7-7") + '</button></div></div><div class="kb-res" aria-live="polite"></div><div class="calc-keys kb-arrows"></div><div class="calc-keys kb-num"></div><div class="calc-keys kb-fn"></div><button type="button" class="fn-add kb-enter">Добавить</button><div class="calc-keys kb-mx"></div>';
   field = MF.create(); pad.querySelector(".kb-top").append(field);
   pad.querySelector(".kb-copy").addEventListener("click", () => navigator.clipboard?.writeText(target.value));
-  pad.querySelector(".kb-paste").addEventListener("click", async () => { const s = await navigator.clipboard?.readText(); if (s) act.put(s); }); out = pad.querySelector(".kb-res"); enter = pad.querySelector(".kb-enter");
+  pad.querySelector(".kb-paste").addEventListener("click", async () => { const s = await navigator.clipboard?.readText(); if (s) act.put(s); }); out = pad.querySelector(".kb-res"); const sw = SWITCH(() => {}); sw.onclick = () => { target?.closest(".calc-line")?.querySelector(".calc-res").sw.click(); result(); }; out.innerHTML = '<span class="calc-res"></span>'; out.append(sw); enter = pad.querySelector(".kb-enter");
   const [arrows, num, fn, mx] = [".kb-arrows", ".kb-num", ".kb-fn", ".kb-mx"].map(c => pad.querySelector(c)); mxBox = mx;
-  pad.querySelector(".kb-clear").addEventListener("click", () => { const f = cur(); MF.load(f, ""); fire(f); f.focus(); });
+  pad.querySelector(".kb-clear").addEventListener("click", () => { const f = cur(); f.executeCommand("deleteAll"); fire(f); f.focus(); });
   rd = KEYPAD.mount(fn, act, {
     get: () => own() ? !!target._deg : KEYPAD.deg(),
     set: d => { if (own()) { target._deg = d; target._angle(d); } else KEYPAD.setDeg(d); result(); }
@@ -166,7 +203,7 @@ document.addEventListener("click", e => {
   if (!e.target.closest) return;
   const line = !e.target.closest("button") && e.target.closest(".calc-line");
   if (line) open(line.querySelector(".calc-in"));
-  else if (e.target.matches("#q-vars input[type=text]")) open(e.target);
+  else if (e.target.matches("#q-vars input[data-field]")) open(e.target);
 });
 
 window.KB_OPEN = open; window.KB_CLOSE = close;

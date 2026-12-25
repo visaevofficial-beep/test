@@ -7,7 +7,7 @@ const FNK = [t("sin", "\\sin()", 5), t("cos", "\\cos()", 5), t("tan", "\\tan()",
   t("sin⁻¹", "\\arcsin()", 8), t("cos⁻¹", "\\arccos()", 8), t("tan⁻¹", "\\arctan()", 8), t("ans", "ans"), t("%", "\\%"),
   t("ln", "\\ln()", 4), t("log", "\\log_{}{}", 6), t("√", "\\sqrt{}", 6), t("ⁿ√", "\\sqrt[]{}", 6), t("|x|", "\\left|\\right|", 6),
   t("xʸ", "^{}", 2), t("x²", "^{2}"), t("x⁻¹", "^{-1}"), t("eˣ", "e^{}", 3), t("x!", "!"),
-  t("Σ", "\\sum_{n=1}^{10}{n^2}"), t("Π", "\\prod_{n=1}^{5}{n}"), t("∫", "\\int_{0}^{1}{x^2 dx}"), t("nCr", "\\binom{}{}", 7), t("mod", "\\operatorname{mod}()", 19)];
+  t("Σ", "\\sum_{n=1}^{10}n^2"), t("Π", "\\prod_{n=1}^{5}n"), t("∫", "\\int_{0}^{1}x^2 dx"), t("nCr", "\\binom{}{}", 7), t("mod", "\\operatorname{mod}()", 19)];
 const NUMK = ["7", "8", "9", "÷", "(", "4", "5", "6", "×", ")", "1", "2", "3", "−", ",", "0", ".", "=", "+"]
   .map(c => c === "÷" ? t(c, "\\frac{}{}", 6) : c === "×" ? t(c, "\\cdot ") : t(c, c === "−" ? "-" : c))
   .concat([["⌫", null, null, "back"], ["←", null, null, "left"], ["→", null, null, "right"], ["↶", null, null, "undo"], ["↷", null, null, "redo"]]);
@@ -84,7 +84,7 @@ const mount = (host, act, angle = { get: () => deg, set: setDeg }) => {
     subs.push(box); host.append(b);
   };
   menu("конст.", [t("π", "\\pi "), t("e", "e")]);
-  menu("перем.", [..."abcdefghijklmnopqrstuvwxyz"].map(c => t(c, c)));
+  menu("перем.", [..."abcdfghijklmnopqrstuvwxyz"].map(c => t(c, c)));
   keys(host, [..."xtan"].map(c => t(c, c)), "is-fn", act);
   host.append(...subs);
   keys(host, FNK, "is-fn", act);

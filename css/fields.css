@@ -85,3 +85,25 @@ math-field.field.is-bad{border-color:#ef4444}
 #calc-extra,#calc-extra>*{width:100%;min-width:0;align-self:stretch}
 /* поле ввода клавиатуры на телефоне не меняет высоту, поэтому кнопки не прыгают */
 @media(max-width:1000px){.kb math-field.kb-in{height:76px;min-height:76px;max-height:76px;overflow:auto}}
+
+/* правая панель калькулятора пуста — скрыта */
+.tools-section .graph-layout.no-panel{--pr:0px!important;--panel-h:0px!important}
+.tools-section .graph-layout.no-panel :is(.graph-panel,.gl-split:not(.kb-split),.gl-handle){display:none!important}
+.graph-param.graph-param>input.var-name.var-name{grid-area:1/1!important;width:30px;height:30px;min-height:30px;padding:0;border:0;border-radius:50%;text-align:center;font-size:16px;color:var(--white);background:var(--accent)}
+/* ответ в клавиатуре: постоянная высота, чтобы клавиши не прыгали */
+.kb .kb-res{display:flex;align-items:center;justify-content:flex-end;gap:6px;height:68px;overflow:hidden;font-weight:inherit}
+.kb-res>.calc-res{min-width:0;max-height:100%;overflow:auto}
+.calc-sw{padding:0 8px}
+@media(max-width:1000px){.kb-call{left:auto;right:10px;translate:none}}
+.graph-hint:empty{display:none}
+.tool-note{margin:12px 4px 0;color:var(--muted);font-size:14px;line-height:1.5}
+/* все кнопки поверх окна одного размера */
+.graph-tools.graph-tools button{box-sizing:border-box;width:42px;min-width:42px;height:42px;min-height:42px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:999px}
+.graph-tools.graph-tools button.graph-tools-wide{width:auto;padding:0 14px}
+.graph-tools.graph-tools button svg{width:18px;height:18px}
+.graph-tools.graph-tools button[hidden]{display:none}
+
+#calc-lines .calc-line{margin:0 14px 8px 0;padding-bottom:8px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+#calc-lines .calc-line.is-ph{outline:0;border:1.5px dashed var(--accent);border-radius:12px;background:var(--accent-soft)}
+#calc-lines .calc-line.rd-ghost{border-color:var(--accent);border-radius:12px;background:var(--surface)}
+#calc-lines .calc-res:not(.is-err):not(.is-def),.kb .calc-res:not(.is-err):not(.is-def){color:var(--ink)}

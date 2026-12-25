@@ -11,7 +11,7 @@ document.querySelectorAll("#tools .graph-param label").forEach(l => tex(l, l.tex
 
 /* ── копировать / вставить ── */
 const SKIP = ".mx-grid input,.mx-size input,.mx-name";
-const ICONS = { copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/>', paste: '<path d="M9 5H6v16h12V5h-3M9 3h6v4H9z"/>', clear: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>' };
+const ICONS = { copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/>', paste: '<path d="M9 5H6v16h12V5h-3M9 3h6v4H9z"/>', clear: '<path d="M19 3l-7 7M9 9l6 6M9 9c-1 3-3 4-6 5l7 7c1-3 2-5 5-6M6 17l3-2M9 20l2-3"/>' };
 const addIO = input => {
   if (input.closest(".io") || input.matches(SKIP)) return;
   const w = document.createElement("span"), focused = document.activeElement === input;
@@ -102,12 +102,18 @@ const trig = (a, typed) => {
   t = a;
   if (!typed) $("tr-t").value = deg ? String(+(t * 180 / PI).toFixed(2)) : piText(t) || String(+t.toFixed(4));
   const c = Math.cos(t), s = Math.sin(t), tg = Math.abs(c) < 1e-9 ? NaN : s / c, ctg = Math.abs(s) < 1e-9 ? NaN : c / s;
-  slid("tr-t", deg ? t * 180 / PI : t, deg ? -360 : -2 * PI, deg ? 360 : 2 * PI, deg ? 1 : PI / 180);
+  const r = $("tr-t-r"); r.min = -24; r.max = 24; r.step = .01; r.value = t / (PI / 12);   // от −2π до 2π, деление — π/12
   [["cos", c], ["sin", s], ["tg", tg], ["ctg", ctg]].forEach(([n, v]) => tex($("tr-" + n), show(v)));
   tr.draw();
 };
 $("tr-t").addEventListener("input", e => { const v = val(e.target.value); e.target.classList.toggle("is-bad", !isFinite(v)); if (isFinite(v)) trig(deg ? v * PI / 180 : v, true); });
-$("tr-t-r").addEventListener("input", e => trig(deg ? +e.target.value * PI / 180 : +e.target.value));
+let byKey = false;   // стрелками клавиатуры ползунок идёт без прилипания, иначе с него не сойти
+$("tr-t-r").addEventListener("keydown", () => { byKey = true; });
+$("tr-t-r").addEventListener("pointerdown", () => { byKey = false; });
+$("tr-t-r").addEventListener("input", e => {
+  const v = +e.target.value, k = Math.round(v);
+  trig((!byKey && Math.abs(v - k) < .2 ? k : v) * PI / 12);
+});
 let turning = false;
 const turn = e => {
   const [x, y] = tr.at(e); let a = Math.atan2(tr.y0 - y, x - tr.x0);
