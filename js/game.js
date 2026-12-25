@@ -3,20 +3,40 @@ const box = document.getElementById("sg"); if (!box) return;
 const $ = s => box.querySelector(s), stage = $(".sg-stage"), cv = $("canvas"), g = cv.getContext("2d");
 const over = $(".sg-over"), title = over.querySelector("h3"), note = over.querySelector("p"), go = $(".sg-go"), hud = $(".sg-hud"), full = $(".full-btn");
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick = a => a[rnd(0, a.length - 1)];
-const NAMES = ["Натуральные числа", "Целые числа", "Рациональные числа", "Иррациональные числа", "Комплексные числа", "Бесконечность"];
-const GOAL = [8, 10, 10, 10, 10];
-// цепочки упрощения до нуля; «a|b» рисуется дробью
-const IRR = [["√50","5√2","3√2","√2","0"], ["∛54","3∛2","∛2","0"], ["∜32","2∜2","∜2","0"], ["√8+√2","3√2","√2","0"], ["√27−√3","2√3","√3","0"], ["π+e","π","π−3","0"], ["2π|3","π|3","π|6","0"], ["1+√5|2","√5|2","√5−2","0"], ["e²","e","e−2","0"]];
-const CPX = [["(2+3i)²","−5+12i","12i","i","0"], ["1+i|1−i","i","0"], ["e^(iπ)","−1","0"], ["√−16","4i","2i","i","0"], ["|3+4i|","5","3","1","0"], ["(1+i)⁴","−4","−2","0"], ["3−2i|i","−2−3i","−3i","−i","0"], ["2e^(iπ/2)","2i","i","0"]];
-let st = "menu", lvl = 0, keys = {}, ship, foes, shots, bits, boss, bonus, lives, kills, shot, cool, spawn, t, last, W = 0, H = 0;
+const NAMES = ["Натуральные числа", "Целые числа", "Рациональные числа", "Иррациональные числа", "Число π"];
+const GOAL = [8, 14, 8, 10], EVERY = [1.9, 1.1, 2.2, 1.2], CAP = [6, 9, 5, 10], PI = [1, 4, 1, 5, 9, 2, 6, 5, 3];
+let hold, st = "menu", lvl = 0, keys = {}, target = null, ship, foes, shots, bits, rings, boss, bonus, lives, kills, cool, spawn, gift, inv, hole, t, last, W = 0, H = 0;
 
+const soundBtn = $(".sg-sound"), buffers = {};
+let audio = null, muted = true;
+try { muted = localStorage.getItem("sg-sound") !== "on"; } catch (e) {}
+soundBtn.setAttribute("aria-pressed", !muted);
+// браузер разрешает звук только после нажатия
+function unlock() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (muted || !AC) return;
+  if (!audio) {
+    audio = new AC();
+    ["minus", "plus", "zero", "bounce", "hurt", "bonus", "hole", "win"].forEach(n => fetch(box.dataset.sounds + n + ".wav")
+      .then(r => r.arrayBuffer()).then(a => audio.decodeAudioData(a, b => buffers[n] = b)).catch(() => {}));
+  }
+  audio.resume();
+}
+function sfx(n) {
+  if (muted || !buffers[n]) return;
+  const s = audio.createBufferSource(); s.buffer = buffers[n]; s.connect(audio.destination); s.start();
+}
+soundBtn.onclick = () => {
+  muted = !muted; soundBtn.setAttribute("aria-pressed", !muted); soundBtn.blur(); unlock();
+  try { localStorage.setItem("sg-sound", muted ? "off" : "on"); } catch (e) {}
+};
 function reset(level) {
-  lvl = level; foes = []; shots = []; bits = []; kills = shot = cool = t = 0; spawn = .5; lives = 3; bonus = null;
-  ship = {x: W / 2, y: H * .76};
-  boss = lvl === 5 ? {x: W / 2, y: 120, hits: 0, flash: 0, zero: false, cross: false, dead: 0, armed: false} : null;
+  lvl = level; foes = []; shots = []; bits = []; rings = []; kills = t = inv = hole = 0; cool = {m: 0, p: 0}; hold = {m: 0, p: 0}; spawn = .5; gift = 6; lives = 3; bonus = target = null;
+  ship = {x: W / 2, y: H * .8, r: 17};
+  boss = lvl === 4 ? {ph: 1, x: W / 2, y: 90, q: 0, n: 0, time: 0, gun: 1, balls: [], turn: 0, size: 110, vx: 0, vy: 0} : null;
 }
 function show(h, p, b) { title.textContent = h; note.textContent = p; go.textContent = b; over.hidden = false; keys = {}; }
-function play() { over.hidden = true; st = "play"; go.blur(); stage.focus({preventScroll: true}); }
+function play() { unlock(); over.hidden = true; st = "play"; target = null; go.blur(); stage.focus({preventScroll: true}); }
 go.onclick = () => {
   if (st === "menu" || st === "end") reset(0);
   else if (st === "lost") reset(lvl);
@@ -26,84 +46,211 @@ go.onclick = () => {
 const pause = () => { if (st === "play") { st = "pause"; show("Пауза", "Числа подождут.", "Продолжить"); } };
 
 function foe() {
-  const f = {x: rnd(45, Math.max(46, W - 45)), y: -30, vy: 28 + lvl * 3 + rnd(0, 14)};
-  if (lvl === 0) f.n = rnd(1, 5);
-  if (lvl === 1) f.n = rnd(1, 4) * pick([1, -1]);
-  if (lvl === 2) { f.n = rnd(1, 4) * pick([1, -1]); f.d = rnd(2, 7); }
-  if (lvl > 2) { f.c = pick(lvl === 3 ? IRR : CPX); f.i = 0; }
+  const f = {t: "n", x: rnd(50, Math.max(51, W - 50)), y: -30, vx: 0, vy: 30 + lvl * 8 + rnd(0, 14)};
+  if (lvl === 0) f.n = rnd(1, 9);
+  if (lvl === 1) f.n = rnd(1, 9) * pick([1, -1]);
+  if (lvl === 2) {
+    let k;
+    do {
+      f.n = pick([6, 8, 10, 12, 15, 16, 18, 20, 24, 25, 27, 30, 32, 36, 45, 50, 64, 75, 81, 100, 125]);
+      k = pick([...Array(f.n + 1).keys()].filter(i => i > 1 && f.n % i === 0 && f.n / i <= 9));
+      f.d = k + pick([-3, -2, -1, 1, 2, 3, 4]);
+    } while (f.d < 2 || gcd(f.n, f.d) > 1);
+    f.n *= pick([1, -1]); f.t = "f"; f.vy = 60;
+  }
+  if (lvl === 3) Object.assign(f, {t: "r", a: rnd(-5, 5), b: pick([-2, -1, 1, 2]), c: pick([2, 3, 5]), y: rnd(60, H / 2), vx: rnd(40, 80) * pick([1, -1]), vy: rnd(40, 80) * pick([1, -1])});
   foes.push(f);
 }
-const label = f => f.c ? f.c[f.i] : (f.n < 0 ? "−" : "") + Math.abs(f.n) + (f.d && f.n ? "|" + f.d : "");
+const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+const valueOf = f => f.t === "n" ? f.n : f.t === "f" ? f.n / f.d : f.a + f.b * Math.sqrt(f.c);
+const sizeOf = f => Math.round(18 + Math.min(26, Math.sqrt(Math.abs(valueOf(f))) * 5));
+const num = n => (n < 0 ? "−" : "") + Math.abs(n);
+function label(f) {
+  if (f.t === "n") return num(f.n);
+  if (f.t === "f") return num(f.n) + "|" + num(f.d);
+  const root = (f.b < 0 ? "−" : "") + (Math.abs(f.b) > 1 ? Math.abs(f.b) : "") + "√" + f.c;
+  if (!f.a) return root;
+  return num(f.a) + (f.b < 0 ? "" : "+") + root;
+}
 function burst(x, y, k) { while (k--) { const a = Math.random() * 7, v = rnd(30, 220); bits.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1 + Math.random(), s: pick(["0", "0", "·", "×"])}); } }
-function hit(f, kind) {
-  if (f.c) f.i++;
-  else if (kind === "+") { if (f.n < 0) f.n++; }
-  else if (kind === "−") { if (f.n > 0) f.n--; }
-  else { f.n -= Math.sign(f.n); f.d++; }
-  if (f.c ? f.i === f.c.length - 1 : !f.n) { f.gone = true; kills++; burst(f.x, f.y, 10); }
+function hit(f, s) {
+  const step = s.k === "p" ? 1 : -1;
+  if (f.t === "n") {
+    if ((lvl === 0 || lvl === 4) && (!f.n || (!f.seek && !f.last && lvl === 4))) return;
+    f.n = lvl === 0 || lvl === 4 ? Math.max(0, f.n + step) : f.n + step; f.z = f.n ? 0 : .45; return; }
+  if (f.t === "f") {
+    f.d += step; f.z = .7;
+    if (!f.d) { st = "hole"; hole = 0; sfx("hole"); }
+    return;
+  }
+  f.a += step;
+  if (!f.a) burst(f.x, f.y, 5);
 }
-function bossHit(kind) {
-  boss.flash = .15; boss.hits++;
-  if (kind === "×") boss.cross = true;
-  if (kind === "0") boss.zero = true;
-  if (boss.cross && boss.zero && !boss.dead) { boss.dead = .01; burst(boss.x, boss.y, 120); }
-}
-function fire() {
-  const x = ship.x, y = ship.y - 22;
-  const kind = boss ? (boss.armed ? ["×", "0"][shot % 2] : ["−", "+", "÷", "laser", "wave"][shot % 5]) : ["−", ["+", "−"][shot % 2], "÷", "laser", "wave"][lvl];
-  shot++; cool = {"÷": .16, laser: .4, wave: .55}[kind] || .26;
-  if (kind === "laser") {
-    shots.push({kind, x, y, life: .12});
-    foes.forEach(f => { if (f.y < y && Math.abs(f.x - x) < 34) hit(f, kind); });
-    if (boss && Math.abs(boss.x - x) < 80) bossHit(kind);
-  } else shots.push({kind, x, y, r: 12, seen: new Set()});
+function fire(k, fresh) {
+  if (cool[k] > 0 || st !== "play") return;
+  cool[k] = .32 - Math.min(.22, hold[k] * .07); sfx(k === "m" ? "minus" : "plus");
+  shots.push({k, fresh, x: ship.x, y: ship.y - ship.r, vy: -520});
 }
 function hurt() {
-  lives--; burst(ship.x, ship.y, 14);
+  if (inv > 0) return;
+  inv = 1.2; lives--; sfx("hurt"); burst(ship.x, ship.y, 14);
   if (!lives) { st = "lost"; show("Не обнулилось", "Уровень " + (lvl + 1) + " можно пройти заново.", "Ещё раз"); }
 }
-function update(dt) {
-  t += dt; cool -= dt;
-  const dx = (keys.r ? 1 : 0) - (keys.l ? 1 : 0), dy = (keys.d ? 1 : 0) - (keys.u ? 1 : 0);
-  ship.x = Math.max(22, Math.min(W - 22, ship.x + dx * 300 * dt));
-  ship.y = Math.max(H * .35, Math.min(H - 30, ship.y + dy * 300 * dt));
-  if (keys.f && cool <= 0 && !(boss && boss.dead)) fire();
-  if (!boss && (spawn -= dt) <= 0) { foe(); spawn = Math.max(1, 1.9 - lvl * .15); }
-  for (const s of shots) {
-    if (s.kind === "laser") { s.life -= dt; s.gone = s.life <= 0; continue; }
-    const wave = s.kind === "wave";
-    if (wave) { s.r += 320 * dt; s.gone = s.r > H; } else { s.y -= (s.kind === "÷" ? 760 : 460) * dt; s.gone = s.y < -20; }
-    const touch = (o, size) => {
-      const ax = o.x - s.x, ay = o.y - s.y;
-      if (!wave) return Math.abs(ax) < size && Math.abs(ay) < size;
-      return Math.abs(Math.hypot(ax, ay) - s.r) < size * .7 && -ay > Math.abs(ax) * .55;
-    };
-    for (const f of foes) if (!s.gone && !f.gone && !s.seen.has(f) && touch(f, 30)) { s.seen.add(f); hit(f, s.kind); s.gone = !wave; }
-    if (boss && !s.gone && !s.seen.has(boss) && touch(boss, 70)) { s.seen.add(boss); bossHit(s.kind); s.gone = !wave; }
+const gap = (o, p) => Math.hypot(o.x - p.x, o.y - p.y);
+const drop = k => bonus = {k, x: rnd(40, Math.max(41, W - 40)), y: -20, vy: 80};
+function take() {
+  const k = bonus.k; bonus = null; sfx("bonus"); burst(ship.x, ship.y, 12);
+  if (k === "x⁻¹") foes.forEach(f => {
+    if (f.t !== "f" || Math.abs(f.d) === 1) return;
+    [f.n, f.d] = [f.d, f.n];
+    if (Math.abs(f.d) === 1) { f.n *= f.d; f.t = "n"; }
+  });
+  if (k === "x²") foes.forEach(f => {
+    if (f.t === "n") f.n *= f.n;
+    else if (!f.a) { f.t = "n"; f.n = f.b * f.b * f.c; }
+    else [f.a, f.b] = [f.a * f.a + f.b * f.b * f.c, 2 * f.a * f.b];
+  });
+  if (k === "≈") { boss.ph = 4; boss.time = 15; boss.balls = []; boss.vx = 460; boss.vy = 390; }
+}
+function steer(o, x, y, speed, dt) {
+  const d = Math.hypot(x - o.x, y - o.y) || 1, v = Math.min(speed, d * 4), k = Math.min(1, dt * 6);
+  o.vx += ((x - o.x) / d * v - o.vx) * k; o.vy += ((y - o.y) / d * v - o.vy) * k;
+  o.x += o.vx * dt; o.y += o.vy * dt;
+}
+function bossStep(dt) {
+  const b = boss; b.time -= dt;
+  b.size += ((b.ph < 3 ? 110 : 40) - b.size) * Math.min(1, dt * 4);
+  if (b.ph === 1) {
+    if ((b.turn -= dt) <= 0) { b.turn = .3 + Math.random() * .9; b.tx = rnd(60, W - 60); b.ty = rnd(70, H * .35); b.sp = rnd(70, 300); }
+    steer(b, b.tx, b.ty, b.sp, dt);
+    if (b.q < PI.length && b.time <= 0) { foes.push({t: "n", n: PI[b.q++], x: b.x, y: b.y + 50, seek: true}); b.time = 3.3; }
+    else if (b.q === PI.length && !foes.length) { b.ph = 2; b.time = 1.5; }
   }
+  if (b.ph === 2) {
+    steer(b, W / 2, 90, 170, dt);
+    if (b.n < 9 && b.time <= 0) {
+      rings.push({x: b.x, y: b.y, r: 40, a: .5 + Math.random() * 2.1}); b.time = 1.5;
+      b.n++;
+    }
+    rings.forEach(o => {
+      o.r += 120 * dt;
+      const off = Math.abs(Math.atan2(ship.y - o.y, ship.x - o.x) - o.a);
+      if (Math.abs(gap(ship, o) - o.r) < ship.r && off > .25) hurt();
+    });
+        if (b.n === 9 && rings.every(o => o.r > gap(ship, o) + ship.r)) { rings = []; b.ph = 3; b.time = 8; b.vx = 210; b.vy = 170; }
+  }
+  // бонус округления падает не сразу; пропущенный появится снова
+  if (b.ph === 3 && b.time <= 0 && !bonus) { drop("≈"); b.time = 12; }
+  if (b.ph >= 3 && b.ph <= 5) {
+    const k = b.ph === 5 ? Math.max(0, b.time / 4) : 1;
+    b.x += b.vx * k * dt; b.y += b.vy * k * dt;
+    if (b.x < 30 || b.x > W - 30) { b.vx *= -1; b.x = Math.max(30, Math.min(W - 30, b.x)); }
+    if (b.y < 40 || b.y > H - 30) { b.vy *= -1; b.y = Math.max(40, Math.min(H - 30, b.y)); }
+    if (gap(ship, b) < ship.r + 22) hurt();
+    if (b.ph < 5 && (b.gun -= dt) <= 0) {
+      const fast = b.ph === 4;
+      const a = Math.atan2(ship.y - b.y, ship.x - b.x) + (fast ? Math.random() - .5 : 0), v = fast ? 260 : 200;
+      b.gun = fast ? .38 : 1.1;
+      b.balls.push({x: b.x, y: b.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, bounce: fast ? 1 : 0, r: rnd(5, 18)});
+    }
+    if (b.ph > 3 && b.time <= 0) {
+      if (b.ph === 4) { b.ph = 5; b.time = 4; }
+      else { b.ph = 6; foes.push({t: "n", n: 3, x: b.x, y: b.y, vx: 0, vy: 0, last: true}); }
+    }
+  }
+  b.balls.forEach(o => { o.x += o.vx * dt; o.y += o.vy * dt;
+    if (o.bounce && (o.x < o.r && o.vx < 0 || o.x > W - o.r && o.vx > 0)) { o.vx *= -1; o.bounce = 0; }
+    if (o.bounce && (o.y < o.r && o.vy < 0 || o.y > H - o.r && o.vy > 0)) { o.vy *= -1; o.bounce = 0; }
+    if (gap(o, ship) < ship.r + o.r - 2) { o.gone = true; hurt(); } });
+  b.balls = b.balls.filter(o => !o.gone && o.x > -20 && o.x < W + 20 && o.y > -20 && o.y < H + 20);
+  if (b.ph === 7 && b.time <= 0) { st = "end"; sfx("win"); show("The End", "π округлено, обнулено и рассыпалось.", "Сыграть заново"); }
+}
+function update(dt) {
+  t += dt; inv -= dt; cool.m -= dt; cool.p -= dt;
+  const dx = (keys.r ? 1 : 0) - (keys.l ? 1 : 0), dy = (keys.d ? 1 : 0) - (keys.u ? 1 : 0);
+  if (dx || dy) target = null;
+  if (target) { const k = Math.min(1, dt * 12); ship.x += (target.x - ship.x) * k; ship.y += (target.y - ship.y) * k; }
+  ship.x = Math.max(ship.r, Math.min(W - ship.r, ship.x + dx * 300 * dt));
+  ship.y = Math.max(ship.r + 30, Math.min(H - ship.r, ship.y + dy * 300 * dt));
+  for (const k of ["m", "p"]) { hold[k] = keys[k] ? hold[k] + dt : 0; if (keys[k]) fire(k); }
+  if (!boss && (spawn -= dt) <= 0 && foes.length < CAP[lvl]) { foe(); spawn = EVERY[lvl]; }
+  if ((lvl === 2 || lvl === 3) && !bonus && (gift -= dt) <= 0) { drop(lvl === 2 ? "x⁻¹" : "x²"); gift = 8; }
+  for (const s of shots) {
+    s.y += s.vy * dt; s.gone = s.y < -20 || s.y > H + 20;
+    for (const f of foes) {
+      const z = sizeOf(f);
+      const full = textWidth(label(f), z), frac = f.t === "f";
+      const wide = frac ? textWidth(num(f.d), z) / 2 + 4 : Math.max(18, full / 2 + 3);
+      const cy = frac ? f.y + z * .7 : f.y, high = frac ? z * .6 : z * .7 + 6;
+      if (s.gone || s.off || f.gone || Math.abs(f.x - s.x) > wide || Math.abs(cy - s.y) > high) continue;
+      // слева целая часть, справа корень: он отражает выстрел
+      if (f.t === "r" && (!f.a || s.x > f.x - full / 2 + textWidth(num(f.a), z) + z / 9)) { s.vy *= -1; s.off = true; sfx("bounce"); }
+      else { hit(f, s); s.gone = true; }
+    }
+  }
+  if (st !== "play") return;
   for (const f of foes) {
-    f.y += f.vy * dt;
-    if (!f.gone && (f.y > H + 10 || Math.hypot(f.x - ship.x, f.y - ship.y) < 34)) { f.gone = true; hurt(); }
+    if (f.z > 0 && (f.z -= dt) <= 0) {
+      f.z = 0;
+      if (f.t === "f") {
+        const q = gcd(f.n, f.d); f.n /= q; f.d /= q;
+        if (Math.abs(f.d) === 1) { f.n *= f.d; f.t = "n"; }
+      }
+      else {
+        f.gone = true; kills++; sfx("zero"); burst(f.x, f.y, f.last ? 160 : 10);
+        if (f.last) { boss.ph = 7; boss.time = 2.5; }
+      }
+    }
+    if (f.seek) { const d = gap(f, ship) || 1; f.x += (ship.x - f.x) / d * 75 * dt; f.y += (ship.y - f.y) / d * 75 * dt; }
+    else {
+      f.x += f.vx * dt; f.y += f.vy * dt;
+      if (lvl === 3 && (f.x < 50 && f.vx < 0 || f.x > W - 50 && f.vx > 0)) f.vx *= -1;
+      if (lvl === 3 && f.y < 50 && f.vy < 0 || (lvl === 2 || lvl === 3) && f.y > H - 25 && f.vy > 0 || lvl === 2 && f.y < 30 && f.vy < 0) f.vy *= -1;
+    }
+    if (!f.gone && !(f.t === "n" && !f.n) && gap(f, ship) < ship.r + 18) { if (!f.last) f.gone = true; hurt(); }
+    else if (!f.gone && lvl < 2 && f.y > H + 15) { f.gone = true; hurt(); }
   }
   foes = foes.filter(f => !f.gone); shots = shots.filter(s => !s.gone);
-  if (boss) {
-    boss.x = W / 2 + Math.sin(t * .8) * Math.max(0, W / 2 - 90); boss.flash -= dt;
-    if (!boss.armed && !bonus && boss.hits >= 10) bonus = {x: rnd(40, W - 40), y: boss.y};
-    if (bonus) {
-      bonus.y += 90 * dt;
-      if (Math.hypot(bonus.x - ship.x, bonus.y - ship.y) < 40) { boss.armed = true; bonus = null; shot = 0; }
-      else if (bonus.y > H + 20) bonus = null;
-    }
-    if (boss.dead && (boss.dead += dt) > 3) { st = "end"; show("The end", "Даже бесконечность, умноженная здесь на ноль, стала нулём.", "Сыграть заново"); }
-  } else if (st === "play" && kills >= GOAL[lvl]) { st = "next"; show("Уровень пройден", "Дальше: " + NAMES[lvl + 1].toLowerCase() + ".", "Дальше"); }
+  if (bonus) {
+    bonus.y += bonus.vy * dt;
+    if (gap(bonus, ship) < ship.r + 20) take();
+    else if (bonus.y > H + 20) bonus = null;
+  }
+  if (st !== "play") return;
+  if (boss) bossStep(dt);
+  else if (kills >= GOAL[lvl]) { st = "next"; sfx("win"); show("Уровень пройден", "Дальше: " + NAMES[lvl + 1].toLowerCase() + ".", "Дальше"); }
+}
+const BLUE = "#2f7cf6", RED = "#e5484d", GREEN = "#22a55a";
+// каждая буква: 7 строк по 5 точек, строка записана одним символом base32
+const FONT = {"0": "ehjlphe", "1": "4c4444e", "2": "eh1248v", "3": "v2421he", "4": "26aiv22", "5": "vgu11he", "6": "68guhhe", "7": "v124888", "8": "ehhehhe", "9": "ehhf12c",
+  "+": "044v440", "−": "000v000", "√": "7444kc4", "π": "0vaaaaj", "x": "00ha4ah", "×": "00ha4ah", "²": "c248e00", "¹": "4c44e00", "⁻": "00e0000", "½": "gik8m27", "≈": "0di0di0", "·": "0004000"};
+const textWidth = (s, size) => (s.length * 6 - 1) * size / 9;
+function glyphs(s, x, y, p) {
+  let left = x - (s.length * 6 - 1) * p / 2;
+  for (const ch of s) {
+    [...(FONT[ch] || "")].forEach((row, j) => { const bits = parseInt(row, 32); for (let i = 0; i < 5; i++) if (bits & (16 >> i)) g.fillRect(left + i * p, y + (j - 3.5) * p, p + .4, p + .4); });
+    left += 6 * p;
+  }
 }
 function text(s, x, y, size, color) {
-  g.fillStyle = g.strokeStyle = color; g.font = `800 ${size}px font2,system-ui,sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
-  const [a, b] = s.length > 1 && !s.startsWith("|") ? s.split("|") : [s];
-  if (b === undefined) return g.fillText(s, x, y);
-  const w = Math.max(g.measureText(a).width, g.measureText(b).width);
-  g.fillText(a, x, y - size * .6); g.fillText(b, x, y + size * .7); g.fillRect(x - w / 2, y, w, 2);
+  const p = size / 9, [a, b] = s.split("|");
+  const paint = (dx, fill) => {
+    g.fillStyle = fill;
+    if (b === undefined) return glyphs(a, x + dx, y + dx, p);
+    const w = Math.max(textWidth(a, size), textWidth(b, size));
+    glyphs(a, x + dx, y - size * .55 + dx, p); glyphs(b, x + dx, y + size * .65 + dx, p); g.fillRect(x - w / 2 + dx, y + dx, w, p * .7);
+  };
+  if (color === "#fff") paint(p * .7, "#000");
+  paint(0, color);
 }
+const SHIP = [".....#.....", "....###....", "....#o#....", "...#ooo#...", "...##o##...", ".#.#####.#.", ".#########.", "###########", "##.#####.##", "#...*.*...#", "....*.*...."];
+const HEART = [".##.##.", "#o#####", "#######", ".#####.", "..###..", "...#..."];
+function sprite(rows, x, y, p, colors) {
+  const x0 = x - rows[0].length * p / 2, y0 = y - rows.length * p / 2;
+  rows.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== ".") { g.fillStyle = colors[ch]; g.fillRect(x0 + i * p, y0 + j * p, p + .5, p + .5); } }));
+}
+const DIGITS = "111101101101111 010110010010111 111001111100111 111001111001111 101101111001001 111100111001111 111100111101111 111001001001001 111101111101111 111101111001111".split(" ").map(d => d.match(/.../g).map(r => r.replace(/1/g, "#").replace(/0/g, ".")));
+const AIM = ["..###..", ".#...#.", "#..#..#", "#.###.#", "#..#..#", ".#...#.", "..###.."];
 function draw() {
   const css = getComputedStyle(stage), c = n => css.getPropertyValue("--" + n).trim();
   const ink = c("ink"), accent = c("accent"), line = c("line");
@@ -111,30 +258,44 @@ function draw() {
   g.fillStyle = line;
   for (let x = 16; x < W; x += 32) for (let y = (t * 20) % 32; y < H; y += 32) g.fillRect(x, y, 2, 2);
   if (st === "menu" || !over.hidden) return;
-  for (const f of foes) text(label(f), f.x, f.y, f.c ? 20 : 26, ink);
-  for (const s of shots) {
-    g.strokeStyle = accent; g.lineWidth = 4;
-    if (s.kind === "laser") { g.fillStyle = accent; g.fillRect(s.x - 3, 0, 6, s.y); }
-    else if (s.kind === "wave") { g.beginPath(); g.arc(s.x, s.y, s.r, Math.PI * 1.17, Math.PI * 1.83); g.stroke(); }
-    else text(s.kind, s.x, s.y, 24, accent);
+  for (const f of foes) {
+    const v = valueOf(f), z = sizeOf(f);
+    text(label(f), f.x, f.y, z, v > 0 ? BLUE : v < 0 ? RED : "#fff");
   }
-  if (boss && boss.dead < 1.8) {
-    g.save(); g.translate(boss.x, boss.y);
-    if (boss.dead) { g.rotate(boss.dead * boss.dead * 3); g.scale(1 + boss.dead * .4, 1 + boss.dead * .4); g.globalAlpha = 1 - boss.dead / 1.8; }
-    text(boss.dead > .7 ? "0" : "∞", 0, 0, 150, boss.flash > 0 || boss.dead ? accent : ink); g.restore();
+  for (const q of shots) text(q.k === "p" ? "+" : "−", q.x, q.y, 24, q.k === "p" ? BLUE : RED);
+  g.strokeStyle = accent; g.lineWidth = 4;
+  if (boss) {
+    for (const o of rings) { g.beginPath(); g.arc(o.x, o.y, o.r, o.a + .25, o.a - .25 + Math.PI * 2); g.stroke(); }
+    for (const o of boss.balls) { g.beginPath(); g.arc(o.x, o.y, o.r, 0, 7); g.stroke(); }
+    if (boss.ph < 6) text("π", boss.x, boss.y, boss.size, BLUE);
   }
-  if (bonus) { g.strokeStyle = accent; g.lineWidth = 2; g.beginPath(); g.arc(bonus.x, bonus.y, 24, 0, 7); g.stroke(); text("×0", bonus.x, bonus.y, 22, accent); }
+  if (bonus) { g.lineWidth = 2; g.beginPath(); g.arc(bonus.x, bonus.y, 22, 0, 7); g.stroke(); text(bonus.k, bonus.x, bonus.y, 20, accent); }
   for (const p of bits) { g.globalAlpha = Math.max(0, Math.min(1, p.life)); text(p.s, p.x, p.y, 16, accent); }
+  g.globalAlpha = inv > 0 && Math.sin(inv * 30) > 0 ? .3 : 1;
+  const red = c("red") || "#ff0000", flame = c("orange") || "#ff8a00";
+  sprite(SHIP, ship.x, ship.y, ship.r / 5.5, {"#": accent, o: ink, "*": t * 12 % 2 < 1 ? flame : red});
   g.globalAlpha = 1;
-  g.save(); g.translate(ship.x, ship.y); g.fillStyle = accent; g.beginPath(); g.moveTo(0, -22); g.lineTo(18, 16); g.lineTo(0, 8); g.lineTo(-18, 16); g.closePath(); g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke(); g.restore();
+  for (let i = 0; i < 3; i++) sprite(HEART, 30 + i * 28, 56, 3, {"#": i < lives ? red : line, o: i < lives ? "#fff" : line});
+  g.globalAlpha = 1;
+  if (!boss) {
+    sprite(AIM, 128, 56, 3, {"#": GREEN});
+    [...String(Math.max(0, GOAL[lvl] - kills)).padStart(2, "0")].forEach((n, i) => sprite(DIGITS[n], 152 + i * 14, 56, 4, {"#": ink}));
+  }
+  if (st === "hole") { g.fillStyle = "#000"; g.beginPath(); g.arc(W / 2, H / 2, hole * hole * Math.hypot(W, H) / 7, 0, 7); g.fill(); }
 }
 function frame(now) {
   const dt = Math.min(.04, (now - last) / 1000 || 0); last = now;
   if (st === "play") update(dt);
+  if (st === "hole") {
+    hole += dt;
+    [ship, ...foes, ...shots].forEach(o => { o.x += (W / 2 - o.x) * dt * 3; o.y += (H / 2 - o.y) * dt * 3; });
+    if (hole > 2) { st = "lost"; show("Ошибка: деление на ноль", "Игра окончена. Уровень можно пройти заново.", "Ещё раз"); }
+  }
+  stage.classList.toggle("playing", st === "play");
   for (const p of bits) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
   bits = bits.filter(p => p.life > 0);
   draw();
-  hud.textContent = st === "menu" ? "" : `Уровень ${lvl + 1}: ${NAMES[lvl]}. Жизни: ${lives}` + (boss ? (boss.armed ? ". Огонь: × и 0" : "") : `. Нулей: ${kills}/${GOAL[lvl]}`);
+  hud.textContent = st === "menu" ? "" : `Уровень ${lvl + 1}: ${NAMES[lvl]}`;
   requestAnimationFrame(frame);
 }
 new ResizeObserver(() => {
@@ -143,16 +304,23 @@ new ResizeObserver(() => {
   W = w; H = h; cv.width = w * d; cv.height = h * d; g.setTransform(d, 0, 0, d, 0, 0);
 }).observe(stage);
 
-const MAP = {KeyW: "u", ArrowUp: "u", KeyS: "d", ArrowDown: "d", KeyA: "l", ArrowLeft: "l", KeyD: "r", ArrowRight: "r", Space: "f"};
-addEventListener("keydown", e => { if (st === "play" && MAP[e.code]) { e.preventDefault(); keys[MAP[e.code]] = true; } });
+const MAP = {KeyW: "u", ArrowUp: "u", KeyS: "d", ArrowDown: "d", KeyA: "l", ArrowLeft: "l", KeyD: "r", ArrowRight: "r", Minus: "m", Equal: "p"};
+const press = k => { keys[k] = true; if (k === "m" || k === "p") fire(k, true); };
+addEventListener("keydown", e => { const k = MAP[e.code]; if (st === "play" && k && !e.ctrlKey && !e.metaKey) { e.preventDefault(); if (!e.repeat) press(k); } });
 addEventListener("keyup", e => { if (MAP[e.code]) keys[MAP[e.code]] = false; });
+const point = (e, up) => { const r = cv.getBoundingClientRect(); target = {x: e.clientX - r.left, y: e.clientY - r.top - up}; };
+stage.addEventListener("pointermove", e => { if (st === "play" && e.pointerType === "mouse") point(e, 0); });
+cv.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" && st === "play") { e.preventDefault(); cv.setPointerCapture(e.pointerId); point(e, 60); } });
+cv.addEventListener("pointermove", e => { if (e.pointerType !== "mouse" && cv.hasPointerCapture(e.pointerId)) point(e, 60); });
+cv.addEventListener("mousedown", e => { if (st === "play" && (e.button === 0 || e.button === 2)) { e.preventDefault(); press(e.button ? "p" : "m"); } });
+addEventListener("mouseup", e => { if (e.button === 0) keys.m = false; if (e.button === 2) keys.p = false; });
+stage.addEventListener("contextmenu", e => e.preventDefault());
 addEventListener("blur", pause);
 document.addEventListener("pointerdown", e => { if (!box.contains(e.target)) pause(); });
 new IntersectionObserver(es => { if (!es[0].isIntersecting) pause(); }, {threshold: .2}).observe(stage);
 box.querySelectorAll("[data-k]").forEach(b => {
-  b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); keys[b.dataset.k] = true; };
+  b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); press(b.dataset.k); };
   b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => keys[b.dataset.k] = false;
-  b.oncontextmenu = e => e.preventDefault();
 });
 
 function setFull(on) {

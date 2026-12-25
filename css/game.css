@@ -2,19 +2,19 @@
 .sg-stage{height:min(72vh,640px);min-height:440px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .sg-stage canvas{cursor:default}
 .sg-stage canvas:active{cursor:default}
-.sg-hud{position:absolute;top:22px;left:20px;right:80px;font-size:13px;font-weight:800;pointer-events:none}
+.sg-hud{position:absolute;top:22px;left:20px;right:130px;font-size:13px;font-weight:800;pointer-events:none}
 .sg-over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
 .sg-over[hidden]{display:none}
 .sg-over h3{font-size:clamp(34px,6vw,64px)}
 .sg-over p{max-width:380px;color:var(--muted)}
 .sg-go{color:var(--white);background:var(--deep);cursor:pointer}
 .sg-go:hover{background:var(--accent)}
-.sg-pad{display:none;position:absolute;left:10px;right:10px;bottom:10px;justify-content:space-between;align-items:flex-end}
-.sg-pad div{display:grid;grid-template-columns:repeat(3,52px);grid-template-areas:". u ." "l d r";gap:6px}
-.sg-pad button{height:52px;border:1px solid var(--line);border-radius:999px;color:var(--ink);background:var(--glass);font-weight:800;font-size:18px;touch-action:none}
-.sg-pad button:active{color:var(--white);background:var(--deep)}
-[data-k=l]{grid-area:l}[data-k=u]{grid-area:u}[data-k=d]{grid-area:d}[data-k=r]{grid-area:r}
-.sg-pad .sg-fire{width:88px;height:88px;font-size:14px;color:var(--white);background:var(--accent)}
+.sg-pad{display:none;position:absolute;right:12px;bottom:12px;gap:10px}
+.sg-pad button{width:68px;height:68px;border:1px solid var(--line);border-radius:50%;color:var(--white);background:var(--accent);font-weight:800;font-size:28px;touch-action:none}
+.sg-pad button:active{background:var(--deep)}
+.sg .graph-tools{z-index:3}
+.sg-sound[aria-pressed=false] .on,.sg-sound[aria-pressed=true] .off{display:none}
+.sg-stage.playing,.sg-stage.playing canvas{cursor:none}
 @media(pointer:coarse){.sg-pad{display:flex}}
 .sg.is-full{position:fixed;inset:0;z-index:100;height:100dvh;padding:10px;background:var(--paper)}
 .sg.is-full .sg-stage{height:100%;min-height:0}
