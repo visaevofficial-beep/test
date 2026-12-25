@@ -188,22 +188,18 @@ const open = (el, quiet) => {
 };
 /* при открытии окна калькулятора, мат. анализа или тригонометрии клавиатура появляется сразу */
 const PANELS = ["#subpanel-calculator", "#subpanel-graphs", "#subpanel-trigonometry"];
-const auto = () => { if (phone.matches) return; const el = PANELS.map(s => document.querySelector(s)).find(p => p && !p.hidden)?.querySelector("input[data-field]"); if (el) open(el, true); };
 addEventListener("load", () => {
-  PANELS.forEach(s => {
-    const p = document.querySelector(s), stage = p?.querySelector(".graph-stage"); if (!stage) return;
-    const h = document.createElement("button"); h.type = "button"; h.className = "kb-call"; h.setAttribute("aria-label", "Открыть клавиатуру"); h.innerHTML = ICON("M5 15l7-7 7 7");
-    h.addEventListener("click", e => { e.stopPropagation(); const el = p.querySelector("input[data-field]"); if (el) open(el); });
-    stage.append(h);
-  });
-  auto();
-  PANELS.forEach(s => { const p = document.querySelector(s); if (p) new MutationObserver(auto).observe(p, { attributes: true, attributeFilter: ["hidden"] }); });
+  // клавиатура открывается только нажатием на поле; при смене инструмента закрывается
+  PANELS.forEach(s => { const p = document.querySelector(s); if (p) new MutationObserver(close).observe(p, { attributes: true, attributeFilter: ["hidden"] }); });
 });
 document.addEventListener("click", e => {
   if (!e.target.closest) return;
   const line = !e.target.closest("button") && e.target.closest(".calc-line");
   if (line) open(line.querySelector(".calc-in"));
-  else if (e.target.matches("#q-vars input[data-field]")) open(e.target);
+  else {
+    const inp = [...document.querySelectorAll("input[data-field]")].find(i => i === e.target || i._mf?.contains(e.target));
+    if (inp) open(inp);
+  }
 });
 
 window.KB_OPEN = open; window.KB_CLOSE = close;

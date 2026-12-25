@@ -4,7 +4,7 @@ const $ = s => box.querySelector(s), stage = $(".sg-stage"), cv = $("canvas"), g
 const over = $(".sg-over"), title = over.querySelector("h3"), note = over.querySelector("p"), go = $(".sg-go"), hud = $(".sg-hud"), full = $(".full-btn");
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick = a => a[rnd(0, a.length - 1)];
 const NAMES = ["Натуральные числа", "Целые числа", "Рациональные числа", "Иррациональные числа", "Число π"];
-const GOAL = [8, 14, 8, 10], EVERY = [1.9, 1.1, 2.2, 1.2], CAP = [6, 9, 5, 10], PI = [1, 4, 1, 5, 9, 2, 6, 5, 3];
+const GOAL = [8, 8, 8, 10], EVERY = [1.9, 1.1, 2.2, 1.2], CAP = [6, 9, 5, 10], PI = [1, 4, 1, 5, 9, 2, 6, 5, 3];
 const joy = {x: 0, y: 0};
 let hold, st = "menu", lvl = 0, keys = {}, target = null, ship, foes, shots, bits, rings, boss, bonus, lives, kills, cool, spawn, gift, inv, hole, t, last, W = 0, H = 0;
 
@@ -77,6 +77,7 @@ function burst(x, y, k) { while (k--) { const a = Math.random() * 7, v = rnd(30,
 function hit(f, s) {
   const step = s.k === "p" ? 1 : -1;
   if (f.t === "n") {
+    if (!f.n && lvl === 1) return;
     if ((lvl === 0 || lvl === 4) && (!f.n || (!f.seek && !f.last && lvl === 4))) return;
     f.n = lvl === 0 || lvl === 4 ? Math.max(0, f.n + step) : f.n + step; f.z = f.n ? 0 : .45; return; }
   if (f.t === "f") {
