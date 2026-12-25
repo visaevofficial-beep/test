@@ -9,12 +9,25 @@
 .sg-over p{max-width:380px;color:var(--muted)}
 .sg-go{color:var(--white);background:var(--deep);cursor:pointer}
 .sg-go:hover{background:var(--accent)}
-.sg-pad{display:none;position:absolute;right:12px;bottom:12px;gap:10px}
-.sg-pad button{width:68px;height:68px;border:1px solid var(--line);border-radius:50%;color:var(--white);background:var(--accent);font-weight:800;font-size:28px;touch-action:none}
-.sg-pad button:active{background:var(--deep)}
 .sg .graph-tools{z-index:3}
 .sg-sound[aria-pressed=false] .on,.sg-sound[aria-pressed=true] .off{display:none}
 .sg-stage.playing,.sg-stage.playing canvas{cursor:none}
-@media(pointer:coarse){.sg-pad{display:flex}}
 .sg.is-full{position:fixed;inset:0;z-index:100;height:100dvh;padding:10px;background:var(--paper)}
 .sg.is-full .sg-stage{height:100%;min-height:0}
+.sg-pad,.sg .gl-handle{display:none}
+@media(pointer:coarse){
+.sg{display:flex;flex-direction:column;height:min(86vh,760px);min-height:520px}
+.sg .sg-stage,.sg.is-full .sg-stage{flex:1;height:auto;min-height:0}
+.sg .gl-handle{display:flex;flex:none;align-items:center;justify-content:center;height:22px;outline:0;cursor:row-resize;touch-action:none}
+.sg-pad{display:flex;flex:none;height:var(--panel-h,50%);align-items:center;justify-content:space-between;padding:10px 24px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sg-joy{position:relative;width:min(170px,50vw);height:min(170px,50vw);max-height:100%;aspect-ratio:1;border:2px solid var(--line);border-radius:50%;background:var(--glass);touch-action:none}
+.sg-joy span{position:absolute;left:50%;top:50%;width:40%;height:40%;border-radius:50%;background:var(--accent);transform:translate(-50%,-50%);pointer-events:none}
+.sg-fires{display:flex;flex-direction:column;justify-content:center;gap:12px;height:100%}
+.sg-fires button{width:72px;height:72px;max-height:calc(50% - 6px);border:0;border-radius:999px;color:#fff;background:#e5484d;font-weight:800;font-size:30px;touch-action:none}
+.sg-fires [data-k=p]{background:#2f7cf6}
+.sg-fires button:active{filter:brightness(.8)}
+.sg-over{gap:8px;padding:12px}
+.sg-over h3{font-size:28px}
+.sg-over p{font-size:13px}
+}
+.sg.is-full{height:100dvh;min-height:0}

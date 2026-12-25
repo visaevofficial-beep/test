@@ -5,6 +5,7 @@ const over = $(".sg-over"), title = over.querySelector("h3"), note = over.queryS
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick = a => a[rnd(0, a.length - 1)];
 const NAMES = ["Натуральные числа", "Целые числа", "Рациональные числа", "Иррациональные числа", "Число π"];
 const GOAL = [8, 14, 8, 10], EVERY = [1.9, 1.1, 2.2, 1.2], CAP = [6, 9, 5, 10], PI = [1, 4, 1, 5, 9, 2, 6, 5, 3];
+const joy = {x: 0, y: 0};
 let hold, st = "menu", lvl = 0, keys = {}, target = null, ship, foes, shots, bits, rings, boss, bonus, lives, kills, cool, spawn, gift, inv, hole, t, last, W = 0, H = 0;
 
 const soundBtn = $(".sg-sound"), buffers = {};
@@ -167,7 +168,7 @@ function bossStep(dt) {
 }
 function update(dt) {
   t += dt; inv -= dt; cool.m -= dt; cool.p -= dt;
-  const dx = (keys.r ? 1 : 0) - (keys.l ? 1 : 0), dy = (keys.d ? 1 : 0) - (keys.u ? 1 : 0);
+  const dx = (keys.r ? 1 : 0) - (keys.l ? 1 : 0) + joy.x, dy = (keys.d ? 1 : 0) - (keys.u ? 1 : 0) + joy.y;
   if (dx || dy) target = null;
   if (target) { const k = Math.min(1, dt * 12); ship.x += (target.x - ship.x) * k; ship.y += (target.y - ship.y) * k; }
   ship.x = Math.max(ship.r, Math.min(W - ship.r, ship.x + dx * 300 * dt));
@@ -323,6 +324,28 @@ box.querySelectorAll("[data-k]").forEach(b => {
   b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => keys[b.dataset.k] = false;
 });
 
+// джойстик и ручка панели (телефон)
+const stick = $(".sg-joy"), knob = stick.querySelector("span"), handle = $(".gl-handle"), pad = $(".sg-pad");
+function steerJoy(e) {
+  const r = stick.getBoundingClientRect(), R = r.width / 2 || 1;
+  let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R;
+  const d = Math.max(1, Math.hypot(x, y)); joy.x = x / d; joy.y = y / d; target = null;
+  knob.style.transform = `translate(${-50 + joy.x * 75}%,${-50 + joy.y * 75}%)`;
+}
+stick.onpointerdown = e => { e.preventDefault(); stick.setPointerCapture(e.pointerId); steerJoy(e); };
+stick.onpointermove = e => { if (stick.hasPointerCapture(e.pointerId)) steerJoy(e); };
+stick.onpointerup = stick.onpointercancel = stick.onlostpointercapture = () => { joy.x = joy.y = 0; knob.style.transform = ""; };
+const setPanel = px => box.style.setProperty("--panel-h", Math.round(Math.max(150, Math.min(box.clientHeight * .65, px))) + "px");
+let drag = null;
+handle.onpointerdown = e => { e.preventDefault(); handle.setPointerCapture(e.pointerId); handle.classList.add("on"); drag = {y: e.clientY, h: pad.offsetHeight}; };
+handle.onpointermove = e => { if (drag) setPanel(drag.h + drag.y - e.clientY); };
+handle.onpointerup = handle.onpointercancel = () => {
+  drag = null; handle.classList.remove("on");
+  try { localStorage.setItem("sg-panel", pad.offsetHeight); } catch (e) {}
+};
+handle.ondblclick = () => { box.style.removeProperty("--panel-h"); try { localStorage.removeItem("sg-panel"); } catch (e) {} };
+handle.onkeydown = e => { const d = {ArrowUp: 16, ArrowDown: -16}[e.key]; if (d) { e.preventDefault(); setPanel(pad.offsetHeight + d); } };
+try { const h = +localStorage.getItem("sg-panel"); if (h) setPanel(h); } catch (e) {}
 function setFull(on) {
   box.classList.toggle("is-full", on); document.documentElement.classList.toggle("graph-full", on);
   full.setAttribute("aria-pressed", on); full.setAttribute("aria-label", on ? full.dataset.labelOff : full.dataset.labelOn);
